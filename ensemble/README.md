@@ -6,9 +6,12 @@
 
 ```bash
 pip install -r requirements.txt            # 저장소 루트 것을 그대로 사용 (numpy, scipy, soundfile, pyyaml, torch)
-python ensemble/main_ensemble.py --input input --output output            # GPU가 있으면 자동 사용
-python ensemble/main_ensemble.py --input input --output output --tta 1    # CPU에서 더 빠르게 (품질은 약간 낮을 수 있음)
+python ensemble/main_ensemble.py --input input --output output            # GPU가 있으면 자동 사용 (GPU: TTA 4, CPU: TTA 1)
+python ensemble/main_ensemble.py --input input --output output --tta 4    # CPU에서도 TTA 4를 쓰려면 (느림)
 ```
+
+처리 시간 (Colab, 파일당 3 s 클립): GPU TTA 4 약 1.2 s, **CPU 2코어 TTA 1 약 12.8 s, CPU TTA 4 약 50 s**.
+검증 PESQ는 TTA 1 3.6487, TTA 4 3.6505로 차이가 0.002이다.
 
 - `input/*.wav` → `output/`에 같은 파일명, 16 kHz 모노 PCM16, 입력과 같은 표본 수.
 - 다운로드·네트워크 접근 없음. 가중치는 저장소 안(`ensemble/weights/e32_g_best`, `weights/gru_v8p2zw80.pt`).
@@ -29,10 +32,12 @@ python ensemble/main_ensemble.py --input input --output output --tta 1    # CPU�
 | v1 | DEMAND 8곳 + babble, 학습에 없는 잡음 | 164 | 2.997 | 3.183 | 3.179 |
 | v2 | FSD50K 학습에 없는 44 클래스, SNR -10~20 | 164 | 3.141 | 3.059 | **3.236** |
 | v3 | 합성 잡음 16종, SNR -10~20 | 656 | 3.133 | 3.005 | **3.198** |
-| 4개 평균 | | | 3.175 | 3.225 | **3.316** |
+| v4 | 실제 녹음 3개 코퍼스(WHAM!, UrbanSound8K, FSDnoisy18k 테스트), SNR -10~20 | 600 | 3.003 | 2.985 | **3.120** |
+| 5개 평균 | | | 3.140 | 3.177 | **3.277** |
 
-- 앙상블은 네 평가셋 모두에서 A보다 높다. 처음 보는 소리(v2, v3)에서는 B보다 +0.177, +0.193 높다.
+- 앙상블은 다섯 평가셋 모두에서 A보다 높다. 처음 보는 소리(v2, v3, v4)에서는 B보다 +0.177, +0.193, +0.135 높다.
 - 챌린지와 비슷한 잡음(validation, v1)에서는 B 단독과 거의 같다(차이 0.004 이내, 앙상블이 약간 낮음).
+- 사전학습 DNS를 세 번째로 섞는 3자 결합과 가중치 40:60·60:40도 측정했다(`experiments/results/11_ensemble/search.csv`). 3자 결합은 모든 평가셋에서 더 낮았고, 40:60은 평균 +0.006이지만 챌린지와 비슷한 잡음에서만 이득이라 50:50을 유지했다.
 - 약점: 단음(음조) 잡음과 SNR -10 dB. 상세는 `experiments/`.
 - `main_ensemble.py`로 `input/`→`output/` 전체 경로를 실제 wav로 돌려 검증 164개를 재계산한 값이 3.6505이다. 출력 형식(파일명, 16 kHz, 모노, 표본 수) 불일치는 없었다.
 

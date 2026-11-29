@@ -1,6 +1,6 @@
 """앙상블 추론: input/의 모든 WAV → output/에 같은 파일명, 16 kHz 모노 PCM16, 입력과 같은 표본 수.
 
-    python ensemble/main_ensemble.py [--input input] [--output output] [--tta 4] [--device cpu|cuda]
+    python ensemble/main_ensemble.py [--input input] [--output output] [--tta 1|4|8] [--device cpu|cuda]
 
 두 모델을 합친다.
   A) MP-SENet (사전학습 DNS에서 미세조정한 ft02 epoch 32, ensemble/weights/e32_g_best)  + TTA 4
@@ -89,9 +89,12 @@ def main(argv=None) -> int:
     ap.add_argument("--output", default="output")
     ap.add_argument("--weights", default=str(HERE / "weights" / "e32_g_best"))
     ap.add_argument("--team_config", default=str(REPO / "configs" / "submission.yaml"))
-    ap.add_argument("--tta", type=int, default=4, choices=sorted(mp.TTA_SETS))
+    ap.add_argument("--tta", type=int, default=None, choices=sorted(mp.TTA_SETS),
+                    help="시간 이동 TTA 횟수. 기본: GPU 4, CPU 1 (CPU 4회는 파일당 약 50 s로 느림)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args(argv)
+    if a.tta is None:
+        a.tta = 4 if a.device.startswith("cuda") else 1
 
     in_dir, out_dir = Path(a.input).resolve(), Path(a.output).resolve()
     if not in_dir.is_dir():

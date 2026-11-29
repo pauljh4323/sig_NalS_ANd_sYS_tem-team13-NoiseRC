@@ -77,7 +77,7 @@ def pick(rng, items, n):
         rng.shuffle(v)
     out, k = [], 0
     classes = sorted(by)
-    while len(out) < n and k < 50:
+    while len(out) < n and k < max(map(len, by.values())):          # 파일이 남아 있는 동안만 (클래스 1개여도 n개까지)
         for c in classes:
             if len(out) < n and by[c]:
                 out.append((by[c][k % len(by[c])], c))

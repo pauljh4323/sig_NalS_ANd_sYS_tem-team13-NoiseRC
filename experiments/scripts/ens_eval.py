@@ -59,6 +59,16 @@ def rms(x):
     return float(np.sqrt(np.mean(x ** 2)) + 1e-12)
 
 
+def run_all(label, fn, items, every=25):
+    """fn 을 items 에 적용하며 'label k/n' 을 로그에 남긴다 (status.py 진행 막대가 마지막 k/n 을 읽음)."""
+    out = []
+    for i, x in enumerate(items, 1):
+        out.append(fn(x))
+        if i % every == 0 or i == len(items):
+            print(f"  {label} {i}/{len(items)}", flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path)
@@ -80,14 +90,15 @@ def main():
         arr = np.load(d / "ood_int16.npy").astype(np.float32) / 32768
         meta = pd.read_csv(d / "ood_samples.csv")
         noisy, clean = arr[:, 0], arr[:, 1]
-        E = np.stack([infer.enhance(model, h, x, dev, 4) for x in noisy])
-        T = np.stack([np.asarray(team(x.astype(np.float64), 16000))[: len(x)] for x in noisy]).astype(np.float32)
+        E = np.stack(run_all(f"{name} e32 추론", lambda x: infer.enhance(model, h, x, dev, 4), noisy))
+        T = np.stack(run_all(f"{name} 팀원 추론", lambda x: np.asarray(team(x.astype(np.float64), 16000))[: len(x)],
+                             noisy)).astype(np.float32)
         T = np.stack([t * rms(e) / rms(t) for e, t in zip(E, T)])                       # 레벨 정렬
         al = [align(e, t) for e, t in zip(E, T)]
         lags = np.array([x[1] for x in al])
         signs = np.array([x[2] for x in al])
         print(f"{name}: 팀원-e32 지연 중앙값 {np.median(lags):.0f} 표본, 범위 {lags.min()}~{lags.max()}, "
-              f"부호 반전 {int((signs < 0).sum())}/{len(signs)}", flush=True)
+              f"부호 반전 {int((signs < 0).sum())}개 (전체 {len(signs)})", flush=True)
         W = np.stack([0.5 * e + 0.5 * x[0] for e, x in zip(E, al)])
         G = np.stack([mag_combine(e, t, "geo") for e, t in zip(E, T)])
         A = np.stack([mag_combine(e, t, "arith") for e, t in zip(E, T)])

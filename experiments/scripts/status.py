@@ -21,7 +21,7 @@ RUNS = ["ft03_tune_wide"]                      # 현재 보는 학습 폴더(run
 JOBS = {
     "잡음 다운로드": ("/content/fetch_test.log", "fetch_test_noise"),
     "v4 평가셋": ("/content/v4_build.log", "make_ood_eval_v4"),
-    "앙상블 측정":("/content/ens_eval.log", "ens_eval.py"),
+    "앙상블 탐색": ("/content/ens_search.log", "ens_search.py"),
     "통합 추론 검증": ("/content/ens_run.log", "main_ensemble"),
     "v3 평가": ("/content/v3_eval.log", "eval_ood|eval_team13"),
     "검증셋 확인": ("/content/val_check.log", "eval_ood|eval_team13"),
@@ -59,8 +59,11 @@ def show():
         d = C / "runs" / run
         if d.is_dir():
             try:
-                note = "" if alive("train_mpsenet_ft.py") else "  ※ 학습 프로세스 없음"
-                lines.append(f"학습 {run}: {P.render(d)}{note}")
+                if alive("train_mpsenet_ft.py"):
+                    lines.append(f"학습 {run}: {P.render(d)}")
+                else:                                   # 멈춘 학습의 옛 progress.json 을 진행 중처럼 보이지 않게
+                    age = now - (d / "progress.json").stat().st_mtime if (d / "progress.json").is_file() else 0
+                    lines.append(f"학습 {run}: 중단됨 (프로세스 없음, 마지막 기록 {P.fmt(age)} 전)")
             except Exception as exc:  # noqa: BLE001
                 lines.append(f"학습 {run}: 읽기 실패 ({type(exc).__name__})")
     for name, (log, pat) in JOBS.items():
