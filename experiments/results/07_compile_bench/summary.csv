@@ -1,0 +1,4 @@
+mode,first_call_sec,max_abs_diff_mag,grad_cosine,sec_per_step,std,max_mem_gb,speedup_vs_eager
+eager,0.6,0.0,1.0000001192092896,0.3687,0.0025,4.55,1.0
+default,102.0,1.430511474609375e-06,1.0000001192092896,0.3179,0.0018,4.55,1.16
+reduce-overhead,40.1,1.430511474609375e-06,1.0000001192092896,0.3207,0.0022,4.55,1.15
