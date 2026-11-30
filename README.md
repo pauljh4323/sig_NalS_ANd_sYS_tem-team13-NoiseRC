@@ -4,8 +4,8 @@
 |---|---|
 | 팀 / 회차 | 13조 잡음처리반 / 2차 챌린지 |
 | 제출 버전 | 태그 `[태그]` / 커밋 `[커밋]` |
-| 모델 | `gru_v8p2z7w` (BiGRU 마스크, hidden 384) — 가중치 `weights/gru_v8p2z7w.pt`, 설정 `configs/submission.yaml` |
-| Validation | PESQ-WB 3.6202 / SNR 1.04 dB (164개 파일, `pesq==0.0.4`) |
+| 모델 | `gru_v8p2z8w` (BiGRU 마스크, hidden 512) — 가중치 `weights/gru_v8p2z8w.pt`, 설정 `configs/submission.yaml` |
+| Validation | PESQ-WB 3.6309 / SNR 0.94 dB (164개 파일, `pesq==0.0.4`) |
 
 ## 설치
 
@@ -27,9 +27,9 @@ python main.py
 
 ## 학습 요약
 
-- 가중치: 직전 제출 가중치 `gru_v8p2zw80` (WiSE-FT 혼합 = 0.2 × `gru_v8p2z3e` (챌린지 train split만 학습) + 0.8 × `gru_v8p2z6a` (`gru_v8p2z3e`를 외부 데이터로 이어 학습))의 BiGRU를 hidden 256 → 384로 함수 보존 확장한 뒤 외부 데이터로 이어 학습했습니다 (파라미터 5.03M, 19.2 MB).
-- 외부 데이터: `gru_v8p2z6a`와 `gru_v8p2z7w` 학습에 LibriSpeech train-clean-100 부분 집합 (clean 음성, CC BY 4.0)과 DEMAND / ESC-50 / MUSAN 잡음의 train 분할 (CC BY-SA 3.0 / CC BY-NC 3.0 / CC BY 4.0)을 사용했습니다 (출처·분할·용도: 학습 코드 저장소의 `docs/external_data.md`). 사전학습 가중치는 쓰지 않았고 validation은 가중치 선택에만 사용했습니다.
+- 가중치: 제출 가중치 `gru_v8p2zw80` (WiSE-FT 혼합 = 0.2 × `gru_v8p2z3e` (챌린지 train split만 학습) + 0.8 × `gru_v8p2z6a` (`gru_v8p2z3e`를 외부 데이터로 이어 학습))의 BiGRU를 hidden 256 → 384로 함수 보존 확장해 외부 데이터로 이어 학습한 `gru_v8p2z7w`를, 다시 hidden 512로 함수 보존 확장해 같은 방법으로 이어 학습했습니다 (파라미터 8.68M, 33.1 MB).
+- 외부 데이터: `gru_v8p2z6a`, `gru_v8p2z7w`, `gru_v8p2z8w` 학습에 LibriSpeech train-clean-100 부분 집합 (clean 음성, CC BY 4.0)과 DEMAND / ESC-50 / MUSAN 잡음의 train 분할 (CC BY-SA 3.0 / CC BY-NC 3.0 / CC BY 4.0)을 사용했습니다 (출처·분할·용도: 학습 코드 저장소의 `docs/external_data.md`). 사전학습 가중치는 쓰지 않았고 validation은 가중치 선택에만 사용했습니다.
 - 손실: 0.2 × cmag (압축 크기 손실) + 0.32 × torch-pesq (미분 가능한 PESQ), 학습에만 사용.
 - 증강: 동적 혼합 / 외부 잡음 혼합 (SNR −10 ~ 20 dB), 속도 변환, 무작위 EQ.
-- 설정 (`gru_v8p2z7w` 학습, 확장한 `gru_v8p2zw80`에서 시작): Adam lr 5e-5, batch 16, seed 10, 최대 300 epoch (188 epoch 조기 종료, best 148), Google Colab T4 GPU.
-- 선택: best epoch는 validation과 외부 잡음 dev 세트로만 골랐습니다. 직전 제출 `gru_v8p2zw80` 대비 처음 보는 잡음 평가 세트 +0.021 PESQ (z 5.4), validation −0.019, val_remix −0.009. 크기를 그대로 둔 대조군(hidden 256)은 오르지 않았습니다.
+- 설정 (`gru_v8p2z8w` 학습, 확장한 `gru_v8p2z7w`에서 시작): Adam lr 5e-5, batch 16, seed 11, 최대 300 epoch (112 epoch 조기 종료, best 72), Google Colab T4 GPU.
+- 선택: best epoch는 validation과 외부 잡음 dev 세트로만 골랐습니다. 직전 후보 `gru_v8p2z7w` 대비 처음 보는 잡음 평가 세트 +0.010 PESQ (z 3.1), validation +0.011, val_remix +0.008. 크기를 그대로 두고 챌린지 잡음·낮은 SNR을 늘린 비교 가중치는 오르지 않았습니다.

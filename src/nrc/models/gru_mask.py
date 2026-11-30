@@ -14,7 +14,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-MAX_PARAMS = 6_000_000  # 5M until gru_v8p2z7w (H 384, 5,033,363 params, 19.2 MiB; round-2 budget < 50 MB weights)
+MAX_PARAMS = 9_000_000  # 6M until gru_v8p2z8w (H 512, 8,676,115 params, 33.1 MiB); 5M until gru_v8p2z7w (H 384); budget < 50 MB weights
 FRONT_ENDS = ("none", "conv2d")
 CONV_NORMS = ("group", "batch")
 _DEFAULTS = {"front_end": "none", "conv_channels": 16, "conv_norm": "group"}
