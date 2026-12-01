@@ -8,31 +8,67 @@ front_end "none" (gru_v1): ReLU(Linear(F->H)).
 front_end "conv2d": (B,1,T,F) -> 2 x [Conv2d 3x3, stride (1,2) (frequency only), padding (1,1)
 (non-causal), GroupNorm/BatchNorm, PReLU] -> flatten (C x F'') -> ReLU(Linear(-> H)).
 Conv modules exist only for "conv2d", so "none" keeps gru_v1's state_dict keys and init order.
+
+Round-2 options (exp/r2-v6; defaults keep gru_v1..v5b keys, configs and outputs bit-identical):
+mask_type "crm" (gru_v6a): complex ratio mask (Williamson, Wang & Wang 2016). The sigmoid head is the real part M_r;
+  an imaginary head M_i = mask_imag_scale * tanh(Linear(2H->F)) with zero-initialised weight and bias (M_i = 0 at
+  init, so a warm start from a "mag" checkpoint reproduces it). Enhanced = (M_r + j M_i) * X.
+noise_aware True (gru_v6b): per-frame features from the dsp-v8 estimators (nrc.features: log stationary noise PSD +
+  log decision-directed a priori SNR, 2F per frame), normalised by train-set buffers aux_mean/aux_std, added to the
+  input projection through Linear(2F->H) with zero-initialised weight and bias: h = relu(inp(f) + inp_aux(a)).
+  Features are computed in numpy from the noisy waveform (inside forward when not supplied).
+
+mask_type "polar" (exp/r2-ext, gru_v8p2z9a/z9b): polar complex mask M = m * g * exp(j phi) applied to the noisy
+  complex STFT, m = the sigmoid magnitude mask; phi = polar_phase_max * tanh(out_phase(h)) (default pi) and, with
+  polar_gain True, g = 1 + polar_gain_max * tanh(out_gain(h)) (default 0.5, so g in (0.5, 1.5)), else g = 1. Both
+  heads are Linear(2H->F) with zero-initialised weight and bias, so phi = 0 and g = 1 exactly at init and a warm start
+  from a "mag" checkpoint (load_partial) reproduces it. Phase-aware / complex masking: Williamson, Wang & Wang 2016.
 """
 from __future__ import annotations
+
+import math
 
 import torch
 from torch import nn
 
-MAX_PARAMS = 9_000_000  # 6M until gru_v8p2z8w (H 512, 8,676,115 params, 33.1 MiB); 5M until gru_v8p2z7w (H 384); budget < 50 MB weights
+MAX_PARAMS = 10_000_000  # 9M until gru_v8p2z9b (H 512 + polar phase and gain heads, 9,202,965 params); 6M until gru_v8p2z8w (H 512, 8,676,115 params, 33.1 MiB); 5M until gru_v8p2z7w (H 384); budget < 50 MB weights
 FRONT_ENDS = ("none", "conv2d")
 CONV_NORMS = ("group", "batch")
-_DEFAULTS = {"front_end": "none", "conv_channels": 16, "conv_norm": "group"}
+MASK_TYPES = ("mag", "crm", "polar")
+_DEFAULTS = {"front_end": "none", "conv_channels": 16, "conv_norm": "group", "mask_type": "mag",
+             "mask_imag_scale": 1.0, "noise_aware": False, "polar_gain": False, "polar_gain_max": 0.5,
+             "polar_phase_max": math.pi}
+NEW_HEAD_KEYS = ("out_imag.weight", "out_imag.bias", "inp_aux.weight", "inp_aux.bias", "aux_mean", "aux_std",
+                 "out_phase.weight", "out_phase.bias", "out_gain.weight", "out_gain.bias")
+HEAD_CFG_KEYS = ("mask_type", "mask_imag_scale", "noise_aware", "polar_gain", "polar_gain_max", "polar_phase_max")
 
 
 class GRUMask(nn.Module):
     def __init__(self, n_fft: int = 512, hop: int = 128, hidden: int = 128, layers: int = 2,
-                 front_end: str = "none", conv_channels: int = 16, conv_norm: str = "group"):
+                 front_end: str = "none", conv_channels: int = 16, conv_norm: str = "group",
+                 mask_type: str = "mag", mask_imag_scale: float = 1.0, noise_aware: bool = False,
+                 polar_gain: bool = False, polar_gain_max: float = 0.5, polar_phase_max: float = math.pi):
         super().__init__()
         if front_end not in FRONT_ENDS:
             raise ValueError(f"front_end must be one of {FRONT_ENDS}, got {front_end!r}")
         if conv_norm not in CONV_NORMS:
             raise ValueError(f"conv_norm must be one of {CONV_NORMS}, got {conv_norm!r}")
+        if mask_type not in MASK_TYPES:
+            raise ValueError(f"mask_type must be one of {MASK_TYPES}, got {mask_type!r}")
         self.n_fft, self.hop = int(n_fft), int(hop)
         self.n_bins = self.n_fft // 2 + 1
         self.front_end = front_end
         self.config = {"n_fft": self.n_fft, "hop": self.hop, "hidden": int(hidden), "layers": int(layers)}
-        extra = {"front_end": front_end, "conv_channels": int(conv_channels), "conv_norm": conv_norm}
+        self.mask_type, self.mask_imag_scale = mask_type, float(mask_imag_scale)
+        self.noise_aware = bool(noise_aware)
+        if (polar_gain or polar_gain_max != 0.5 or polar_phase_max != math.pi) and mask_type != "polar":
+            raise ValueError("polar_* options need mask_type 'polar'")
+        self.polar_gain, self.polar_gain_max = bool(polar_gain), float(polar_gain_max)
+        self.polar_phase_max = float(polar_phase_max)
+        extra = {"front_end": front_end, "conv_channels": int(conv_channels), "conv_norm": conv_norm,
+                 "mask_type": mask_type, "mask_imag_scale": float(mask_imag_scale),
+                 "noise_aware": bool(noise_aware), "polar_gain": self.polar_gain,
+                 "polar_gain_max": self.polar_gain_max, "polar_phase_max": self.polar_phase_max}
         # Only non-default options are stored, so gru_v1 checkpoints keep their exact model_cfg.
         self.config.update({k: v for k, v in extra.items() if v != _DEFAULTS[k]})
         self.register_buffer("window", torch.hann_window(self.n_fft, periodic=True), persistent=False)
@@ -55,6 +91,25 @@ class GRUMask(nn.Module):
             self.inp = nn.Linear(self.n_bins, hidden)
         self.gru = nn.GRU(hidden, hidden, num_layers=layers, batch_first=True, bidirectional=True)
         self.out = nn.Linear(2 * hidden, self.n_bins)
+        # New modules are created after all v5b modules, so the v5b init order / RNG stream is unchanged.
+        if mask_type == "crm":
+            self.out_imag = nn.Linear(2 * hidden, self.n_bins)
+            nn.init.zeros_(self.out_imag.weight)
+            nn.init.zeros_(self.out_imag.bias)
+        if self.noise_aware:
+            self.register_buffer("aux_mean", torch.zeros(2 * self.n_bins))
+            self.register_buffer("aux_std", torch.ones(2 * self.n_bins))
+            self.inp_aux = nn.Linear(2 * self.n_bins, hidden)
+            nn.init.zeros_(self.inp_aux.weight)
+            nn.init.zeros_(self.inp_aux.bias)
+        if mask_type == "polar":
+            self.out_phase = nn.Linear(2 * hidden, self.n_bins)
+            nn.init.zeros_(self.out_phase.weight)
+            nn.init.zeros_(self.out_phase.bias)
+            if self.polar_gain:
+                self.out_gain = nn.Linear(2 * hidden, self.n_bins)
+                nn.init.zeros_(self.out_gain.weight)
+                nn.init.zeros_(self.out_gain.bias)
         n = count_params(self)
         if n >= MAX_PARAMS:
             raise ValueError(f"GRUMask has {n} params (limit {MAX_PARAMS})")
@@ -73,33 +128,99 @@ class GRUMask(nn.Module):
         self.feat_mean.copy_(mean)
         self.feat_std.copy_(std.clamp_min(1e-3))
 
+    @torch.no_grad()
+    def set_aux_stats(self, mean: torch.Tensor, std: torch.Tensor) -> None:
+        self.aux_mean.copy_(mean)
+        self.aux_std.copy_(std.clamp_min(1e-3))
+
+    def aux_features(self, wave: torch.Tensor) -> torch.Tensor:
+        """(B, N) waveform -> raw noise-aware features (B, T, 2F) on wave's device (numpy, nrc.features)."""
+        from ..features import batch_features
+        a = batch_features(wave.detach().cpu().numpy(), self.n_fft, self.hop)
+        return torch.from_numpy(a).to(wave.device)
+
     def features(self, mag: torch.Tensor) -> torch.Tensor:
         """|X| (B, F, T) -> normalized log1p features (B, T, F)."""
         f = torch.log1p(mag).transpose(1, 2)
         return (f - self.feat_mean) / self.feat_std * self.norm_gain + self.norm_bias
 
-    def mask(self, mag: torch.Tensor) -> torch.Tensor:
-        """|X| (B, F, T) -> mask in (0, 1), (B, F, T)."""
+    def hidden_states(self, mag: torch.Tensor, aux: torch.Tensor | None = None) -> torch.Tensor:
+        """|X| (B, F, T) -> BiGRU output h (B, T, 2H). aux: raw features (B, T, 2F)."""
         f = self.features(mag)
         if self.front_end == "conv2d":
             b, t, _ = f.shape
             f = self.conv(f.unsqueeze(1))                   # (B, C, T, F'')
             f = f.permute(0, 2, 1, 3).reshape(b, t, -1)     # (B, T, C*F'')
-        h = torch.relu(self.inp(f))
+        if self.noise_aware:
+            if aux is None:
+                raise ValueError("noise_aware model needs aux features (use forward(wave) or aux_features)")
+            h = torch.relu(self.inp(f) + self.inp_aux((aux - self.aux_mean) / self.aux_std))
+        else:
+            h = torch.relu(self.inp(f))
         h, _ = self.gru(h)
-        return torch.sigmoid(self.out(h)).transpose(1, 2)
+        return h
+
+    def masks(self, mag: torch.Tensor, aux: torch.Tensor | None = None):
+        """|X| (B, F, T) -> (M_r in (0, 1), M_i or None), each (B, F, T). aux: raw features (B, T, 2F).
+        For "polar" the second item is None (use polar_masks)."""
+        h = self.hidden_states(mag, aux)
+        m_r = torch.sigmoid(self.out(h)).transpose(1, 2)
+        if self.mask_type == "crm":
+            return m_r, (self.mask_imag_scale * torch.tanh(self.out_imag(h))).transpose(1, 2)
+        return m_r, None
+
+    def polar_masks(self, mag: torch.Tensor, aux: torch.Tensor | None = None):
+        """|X| (B, F, T) -> (m in (0, 1), g or None, phi), each (B, F, T); g None when polar_gain is off."""
+        h = self.hidden_states(mag, aux)
+        m = torch.sigmoid(self.out(h)).transpose(1, 2)
+        phi = (self.polar_phase_max * torch.tanh(self.out_phase(h))).transpose(1, 2)
+        g = (1.0 + self.polar_gain_max * torch.tanh(self.out_gain(h))).transpose(1, 2) if self.polar_gain else None
+        return m, g, phi
+
+    def mask(self, mag: torch.Tensor, aux: torch.Tensor | None = None) -> torch.Tensor:
+        """|X| (B, F, T) -> real mask M_r in (0, 1), (B, F, T)."""
+        return self.masks(mag, aux)[0]
+
+    def apply_mask(self, spec: torch.Tensor, aux: torch.Tensor | None = None) -> torch.Tensor:
+        """Complex noisy STFT (B, F, T) -> complex enhanced STFT."""
+        if self.mask_type == "polar":  # a * exp(j phi) * X; at init (phi = 0, g = 1) exactly m * X
+            m, g, phi = self.polar_masks(spec.abs(), aux)
+            a = m if g is None else m * g
+            c, s = torch.cos(phi), torch.sin(phi)
+            yr, yi = spec.real, spec.imag
+            return torch.complex(a * (c * yr - s * yi), a * (c * yi + s * yr))
+        m_r, m_i = self.masks(spec.abs(), aux)
+        if m_i is None:
+            return m_r * spec
+        yr, yi = spec.real, spec.imag
+        return torch.complex(m_r * yr - m_i * yi, m_r * yi + m_i * yr)
 
     def forward(self, wave: torch.Tensor) -> torch.Tensor:
         """(B, N) noisy -> (B, N) enhanced. Inputs shorter than n_fft are zero-padded internally."""
         n = wave.shape[-1]
         x = wave if n > self.n_fft else nn.functional.pad(wave, (0, self.n_fft + 1 - n))
         spec = self.stft(x)
-        enh = self.istft(self.mask(spec.abs()) * spec, length=x.shape[-1])
+        aux = self.aux_features(x) if self.noise_aware else None
+        enh = self.istft(self.apply_mask(spec, aux), length=x.shape[-1])
         return enh[..., :n]
 
 
 def count_params(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
+
+
+def load_partial(model: GRUMask, ckpt: dict) -> list[str]:
+    """Warm start from a checkpoint of the same base architecture: strict except the round-2 heads/buffers that
+    the checkpoint lacks (they keep their zero / identity init). Returns the keys left at init."""
+    base = {k: v for k, v in model.config.items() if k not in HEAD_CFG_KEYS}
+    src = {k: v for k, v in ckpt["model_cfg"].items() if k not in HEAD_CFG_KEYS}
+    if base != src:
+        raise ValueError(f"init checkpoint base model_cfg {src} != config {base}")
+    res = model.load_state_dict(ckpt["model_state"], strict=False)
+    bad = [k for k in res.missing_keys if k not in NEW_HEAD_KEYS]
+    if bad or res.unexpected_keys:
+        raise ValueError(f"init mismatch: missing {bad}, unexpected {res.unexpected_keys}")
+    return list(res.missing_keys)
 
 
 def save_weights(path, model: GRUMask, **meta) -> None:
