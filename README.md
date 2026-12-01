@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 팀 / 회차 | 13조 잡음처리반 / 2차 챌린지 |
-| 제출 버전 | 태그 `[태그]` / 커밋 `[커밋]` |
+| 제출 버전 | 태그 `sub-20261201` / 커밋 `태그가 가리키는 커밋` |
 | 모델 | `gru_v8p2z9b` (BiGRU 극좌표 복소 마스크, hidden 512) — 가중치 `weights/gru_v8p2z9b.pt`, 설정 `configs/submission.yaml` |
 | Validation | PESQ-WB 3.6819 / SNR 0.55 dB (164개 파일, `pesq==0.0.4`) |
 
