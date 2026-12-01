@@ -35,6 +35,10 @@ from nrc.methods import get_method  # noqa: E402  (팀원 BiGRU 추론 코드)
 SR = 16000
 N_FFT, HOP = 512, 256
 MIN_LEN = N_FFT  # 이보다 짧으면 STFT 결합을 건너뛰고 MP-SENet 출력만 사용
+# 아주 작은 입력(피크 0.2 미만)만 피크 0.95로 키워서 추론한다. 측정: 감쇠 -30~-50 dB 입력에서 앙상블 PESQ가
+# 2.78~1.42 -> 3.08~3.01로 회복. 평가셋 5개의 정상 레벨 입력(피크 최소 0.28)은 한 개도 바뀌지 않는다.
+# 출력은 키운 크기 그대로 저장한다(PESQ는 레벨에 영향받지 않고, 작은 크기로 되돌리면 16비트 양자화 잡음이 생긴다).
+QUIET_PEAK, TARGET_PEAK, MIN_PEAK = 0.2, 0.95, 1e-4  # 거의 무음(피크 1e-4 이하)이면 잡음만 키우게 되므로 건드리지 않음
 
 
 def load_team(config: Path):
@@ -53,6 +57,14 @@ def geo_combine(e: np.ndarray, t: np.ndarray) -> np.ndarray:
     T = torch.stft(torch.from_numpy(t.astype(np.float32)), N_FFT, HOP, window=win, return_complex=True)
     mag = torch.sqrt(E.abs() * T.abs())
     return torch.istft(torch.polar(mag, torch.angle(E)), N_FFT, HOP, window=win, length=len(e)).numpy()
+
+
+def normalize_quiet(x: np.ndarray) -> tuple[np.ndarray, bool]:
+    """피크가 MIN_PEAK~QUIET_PEAK 사이인 작은 입력만 피크 TARGET_PEAK 로 키운다. (입력, 키웠는지)."""
+    peak = float(np.abs(x).max()) if x.size else 0.0
+    if MIN_PEAK < peak < QUIET_PEAK:
+        return (x * np.float32(TARGET_PEAK / peak)).astype(np.float32), True
+    return x, False
 
 
 def fit_length(y: np.ndarray, n: int) -> np.ndarray:
@@ -116,7 +128,9 @@ def main(argv=None) -> int:
             if sr != SR:
                 g = gcd(SR, sr)
                 x = resample_poly(x, SR // g, sr // g).astype(np.float32)
-            y, mode = enhance(x, mp_model, mp_h, team, device, a.tta)
+            x_in, boosted = normalize_quiet(x)
+            y, mode = enhance(x_in, mp_model, mp_h, team, device, a.tta)
+            mode = mode + "+boost" if boosted else mode
             if y is None:
                 raise ValueError("both models failed")
             sf.write(str(dst), np.clip(fit_length(y, len(x)), -1.0, 1.0), SR, subtype="PCM_16")
