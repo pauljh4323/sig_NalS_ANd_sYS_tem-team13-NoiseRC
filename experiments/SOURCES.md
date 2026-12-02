@@ -11,7 +11,10 @@
 | MUSAN (noise, music) | 학습용 잡음 | CC BY 4.0 | OpenSLR 17 페이지 | 구성 파일별 세부 조건은 미확인 |
 | LibriSpeech train-clean-100 | 학습용 깨끗한 음성 | CC BY 4.0 | OpenSLR 12 페이지 | 약간의 배경 잡음이 있을 수 있음 |
 | ESC-50 | 학습용 환경음 | CC BY-NC | 저장소 README 배지 | 비영리 조건. 클립별 조건은 미확인 |
-| WHAM! noise | 학습용 잡음 | CC BY-NC 4.0 | 공식 페이지 | 비영리 조건 |
+| WHAM! noise | 평가용 v4 (테스트 분할만 추출) | CC BY-NC 4.0 | 공식 페이지 | 비영리 조건. 학습에는 쓰지 않음 |
+| UrbanSound8K | 평가용 v4 | CC BY-NC (Freesound 클립) | `fetch_test_noise.py` 안내 | 학습 풀(ESC-50)과 겹치는 Freesound ID는 제외 |
+| FSDnoisy18k (test) | 평가용 v4 | CC BY / CC0 (Freesound 클립) | `fetch_test_noise.py` 안내 | 학습 풀과 겹치는 Freesound ID는 제외 |
+| FSD50K | 평가용 v2 (학습에서 뺀 소리 종류 44개) | 클립마다 다름 | - | 클립별 라이선스는 확인하지 않음 |
 | VCTK | 시도했으나 서버가 403 거부 | CC BY 4.0(알려진 값, 미확인) | - | 받지 못함 |
 | Hu 비음성 100종 | 시도했으나 Colab에서 403 | 미확인 | - | 사용자가 브라우저로 받아 `colab/external/`에 넣어야 함 |
 
