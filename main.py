@@ -5,7 +5,9 @@
 Any channel count / sample rate is accepted: channels are averaged to mono, non-16 kHz audio is
 resampled to 16 kHz for enhancement and back to the original rate. Output keeps the input's
 filename, sample rate, length and channel count (the enhanced mono mix is written to every
-channel) and is written as 16-bit PCM. If a file fails, the input is
+channel) in the input's sample format (subtype: 16-bit PCM inputs take the original 16-bit path
+unchanged; 24/32-bit PCM, 8-bit PCM, float and other subtypes libsndfile can write are kept, anything
+else falls back to 16-bit PCM). If a file fails (unreadable, empty, non-finite output), the input is
 copied through unchanged and processing continues. CPU-only, offline.
 """
 from __future__ import annotations
@@ -45,8 +47,25 @@ def _fit_length(y: np.ndarray, n: int) -> np.ndarray:
     return np.pad(y, (0, n - y.size))
 
 
+def _write_same_format(dst: Path, y: np.ndarray, sr: int, n_ch: int, info) -> int:
+    """Write y (mono float) with the input's channel count, subtype and container; returns clipped count.
+
+    Non-16-bit inputs only: 16-bit PCM stays on the original write path in enhance_file."""
+    fmt = info.format if info.format in ("WAV", "WAVEX", "RF64") else "WAV"
+    subtype = info.subtype if sf.check_format(fmt, info.subtype) else "PCM_16"
+    if subtype == "PCM_16":
+        fmt = "WAV"
+    n_clipped = int(np.count_nonzero(np.abs(y) > 1.0))
+    y = np.clip(y, -1.0, 1.0)
+    data = y if n_ch == 1 else np.repeat(y[:, None], n_ch, axis=1)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(dst), data, sr, subtype=subtype, format=fmt)
+    return n_clipped * n_ch
+
+
 def enhance_file(method, src: Path, dst: Path) -> int:
     """Enhance one file; returns the number of clipped samples."""
+    info = sf.info(str(src))
     x, sr = sf.read(str(src), dtype="float64", always_2d=True)
     n, n_ch = x.shape
     if n == 0:
@@ -62,6 +81,8 @@ def enhance_file(method, src: Path, dst: Path) -> int:
     y = _fit_length(y, n)
     if not np.isfinite(y).all():
         raise ValueError("non-finite output")
+    if info.subtype != "PCM_16":
+        return _write_same_format(dst, y, sr, n_ch, info)
     if n_ch == 1:
         return write_wav_pcm16(dst, y, sr)
     # Multi-channel: the enhanced mono mix is written to every channel (input shape preserved).
