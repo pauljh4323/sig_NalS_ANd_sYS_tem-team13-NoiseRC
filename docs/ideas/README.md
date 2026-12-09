@@ -12,8 +12,8 @@
 | [I02](I02_p2prime_candidates.md) | P2′: 후처리 필터에 후보 추가(ft03 등) 재학습 | 보류 | **보류**(오라클 상한 +0.022, 단순 융합은 짝수에서 이득 없음) | 작음. 파일 단위 오라클 상한 +0.010 ~ +0.022 | `evidence/i02_candidates/` |
 | [I03](I03_p2_error_analysis.md) | P2 오류 분석(SNR·잡음 출처·입력 RMS 구간별 P2 vs z11a) | 2 (진단) | 검증 완료(분석) | 이득 주장 없음. 모든 구간에서 P2 > z11a, 가장 낮은 구간은 SNR −10 / −5 dB | `evidence/i03_error_analysis/` |
 | [I04](I04_p2_tta.md) | P2 시간 이동 TTA | 보류 | **기각**(원형 이동은 홀수·짝수 모두 하락), 이음매 없는 변형은 미확정 | 원형 이동 TTA 2 / TTA 4: 홀수 −0.050 / −0.042, 짝수 −0.043 / −0.046. 무음 패딩 TTA 2는 +0.018 [−0.011, +0.058](62개) | `evidence/i04_tta/` |
-| [I05](I05_hidden_estimate.md) | 히든셋 추정 점수(v4를 챌린지 SNR 분포로 재가중)와 −10 dB 약점의 중요도 | 2 (진단) | 검증 완료(분석), 보정은 z11a 한 점 | 히든 예상: P2 레벨 수정 3.52 ~ 3.55, 그대로 3.49 ~ 3.51. −10 dB 구간 +0.10 개선 = 히든 +0.003 이하(10~15 dB 구간 +0.10 = +0.068) | `evidence/i05_hidden/` |
-| [I06](I06_hu_noise.md) | Hu 비음성 잡음 + NOISEX 미사용분으로 P2 후처리 필터 재학습, v5(처음 보는 잡음)로 선택 | 3 | **제안**(Hu ZIP 확보 실패: Cloudflare 403, v5 미측정) | 미측정. 학습셋에 없는 잡음 27종(Hu 26 + babble) 대응이 목표 | `evidence/i06_hu_noise/` |
+| [I05](I05_hidden_estimate.md) | 히든셋 추정 점수(v4를 챌린지 SNR 분포로 재가중)와 −10 dB 약점의 중요도 | 2 (진단) | 검증 완료(분석), v5hu(I06)로 보정 갱신 | 히든 예상: v4 재가중 3.49 ~ 3.55 → **v5hu 기준 P2 그대로 약 3.58, 레벨 수정 약 3.59 ~ 3.60**. −10 dB 구간 +0.10 = 히든 +0.003 이하 | `evidence/i05_hidden/` |
+| [I06](I06_hu_noise.md) | Hu 비음성 잡음 + NOISEX 미사용분으로 P2 후처리 필터 재학습, v5hu(처음 보는 잡음)로 선택 | 3 | **제안**(Hu 확보와 대응 확인, v5hu 측정 완료. 재학습 미실행) | 미측정. 학습에 없는 잡음 27종 대응이 목표. v5hu: z11a 3.3247(히든 3.291), P2 레벨 수정 3.6294, P2 히든 예상 약 3.58 ~ 3.60 | `evidence/i06_hu_noise/` |
 | [X01](X01_rejected.md) | 기각된 것과 이유 | - | 기각 | - | `evidence/x01_rejected/` |
 
 ## 평가 조건 (모든 수치 공통)
@@ -23,7 +23,7 @@
 - 측정 환경: Colab(L4, torch 2.14.1), 팀 저장소 `promote/r2-post-p2` 커밋 `44c840a`의 P2. 그 사이 `main`으로 내보낸 코드와 같은 가중치·같은 `p2_fusion` 경로를 쓴다고 보지만, `main` 자체로 다시 돌려 확인하지는 않았다 [추정].
 - 공개 저장소 `main`의 코드·가중치로 v4 홀수 80개(시드 0 무작위 추출)를 별도로 측정한 결과(P2 그대로 3.379, 레벨 수정 +0.041 ± 0.022)가 개발 저장소 측정과 **일치**한다. 레벨 수정 효과는 홀수 240개의 +0.0409와 같고, 절대 점수는 홀수 240개 평균 3.4316에서 80개 부분집합이 흔들리는 범위(95% 약 3.28 ~ 3.59) 안이다. 이 80개 측정은 사용자가 제공한 값이며 이 세션에서 다시 재현하지는 않았다.
 - 로컬 RTX 4050에서 P2는 0.521초/파일(CPU 24~29초)이지만, GPU와 CPU의 PESQ는 v4 홀수 20개에서 3개 파일이 0.07~0.56 어긋났다(PESQ가 어려운 파일에서 불안정). 문서의 P2 점수는 모두 CPU 출력 기준이다(I06).
-- 우리가 접근하지 못한 것: G_unseen3_test 등 팀원 평가셋, Hu 비음성 코퍼스 원본(접속 차단). 거기서의 확인은 팀원 몫이다.
+- 우리가 접근하지 못한 것: G_unseen3_test 등 팀원 평가셋, Hu 비음성 코퍼스 원본(공개 저장소에는 올리지 않는다. Hugging Face `s3prl/Nonspeech`에서 받는다). 거기서의 확인은 팀원 몫이다.
 
 ## evidence/ 구성
 - `i01_p2_level/`: P2 실행(`run_p2.py`), 저장 방식·PCS 비교(`analyze_p2.py`), 클립별 PESQ(`p2_perclip.csv`).
@@ -31,6 +31,6 @@
 - `i03_error_analysis/`: 구간별 오류 분석 스크립트와 파일별 값(`err_perclip.csv`).
 - `i04_tta/`: TTA 측정 스크립트, 파일별 값(`tta_perclip.csv`), 보조 시험 기록(`tta_diagnostics.txt`).
 - `i05_hidden/`: SNR 재가중 스크립트와 표(`hidden_tables.md`, `hidden_estimate.json`).
-- `i06_hu_noise/`: 잡음 코드 사용 현황(`noise_code_usage.csv`), GPU 래퍼와 GPU/CPU 점수 비교(`p2_gpu.py`, `gpu_vs_cpu_perclip.csv`, `pesq_chaos.py`).
+- `i06_hu_noise/`: 챌린지 잡음과 Hu의 대응 확인(`match_hu.py`, `match_per_sample.csv`, `match_tables.md`, `dup_check.*`), 코드 사용 현황(`noise_code_usage.csv`), A/B 분할(`noise_split_AB.csv`), v5hu 제작·측정(`build_v5hu.py`, `run_p2_set.py`, `analyze_v5hu.py`, `v5hu_perclip.csv`, `v5hu_tables.md`), GPU 래퍼와 GPU/CPU 점수 비교(`p2_gpu.py`, `gpu_vs_cpu_perclip.csv`, `pesq_chaos.py`).
 - `x01_rejected/`: ZipEnhancer S 단독·PCS 측정 스크립트와 클립별 PESQ.
 - 스크립트는 우리 작업 폴더 구조(`results/12_ood_v4/…`)를 가정하므로 그대로 실행되지는 않는다. 수치의 근거 확인용이다. 오디오, npy, 가중치, 외부 데이터는 이 저장소에 넣지 않았다.
