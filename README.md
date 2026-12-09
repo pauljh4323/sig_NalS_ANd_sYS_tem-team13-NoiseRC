@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 팀 / 회차 | 13조 잡음처리반 / 2차 챌린지 |
+| 팀 / 회차 | 잡 음 처 리 반 / 2차 챌린지 |
 | 제출 버전 | 태그 `sub-20261209` / 커밋 `태그가 가리키는 커밋` |
 | 모델 | P2 — `gru_v8p2z11a` (BiGRU 극좌표 복소 마스크) + 공개 사전학습 모델 MP-SENet (DNS 체크포인트, MIT)·ZipEnhancer (Apache-2.0)의 출력을 주파수 bin마다 섞는 후처리 CNN. 설정 `configs/submission.yaml`, 가중치 `weights/` 4개 (각 50 MB 미만) |
 | Validation | PESQ-WB 3.8430 / SNR −0.02 dB (164개 파일, `pesq==0.0.4`) |
