@@ -18,7 +18,7 @@
 - 우리 쪽 재현 코드: `evidence/i07_hu_retrain/`(혼합 생성 `make_mix.py`, 후보 `gen_cands_gpu.py`, 학습 `train_hu.py`, 평가 `eval_ckpts.py`). 체크포인트는 드라이브 `share_for_teammate/hu_retrain/`.
 
 ## 준비물 (우리가 만들어 둔 것)
-- **v5hu 평가셋**(구글 드라이브 `share_for_teammate/v5hu/`, 공개 저장소에는 없다): `noisy/`, `clean/`(16 kHz mono int16 wav 400쌍), `v5hu.npz`, `samples.csv`(SNR, 잡음 그룹, clean 구간), `noise_split_AB.csv`, **CPU 후보 캐시** `v5hu_cands_cpu.npz`(z11a, MP-SENet DNS, ZipEnhancer base 출력을 후처리 필터 입력 그대로 저장), `v5hu_baseline_perclip.csv`(현재 P2 + 레벨 수정 파일별 PESQ), 평가 스크립트 `eval_post_v5hu.py`, Hu 준비 스크립트 `prepare_hu.py`.
+- **v5hu 평가셋**(구글 드라이브 `share_for_teammate/v5hu/`, 공개 저장소에는 없다): `noisy/`, `clean/`(16 kHz mono int16 wav 400쌍), `v5hu.npz`, `samples.csv`(SNR, 잡음 그룹, clean 구간), `noise_split_AB.csv`, **CPU 후보 캐시** `v5hu_cands_cpu.npy`(z11a, MP-SENet DNS, ZipEnhancer base 출력을 후처리 필터 입력 그대로 저장), `v5hu_baseline_perclip.csv`(현재 P2 + 레벨 수정 파일별 PESQ), 평가 스크립트 `eval_ckpts.py`, Hu 준비 스크립트 `prepare_hu.py`.
 - **Hu 받기**: `pip install -U huggingface_hub` 후 `hf download s3prl/Nonspeech --repo-type dataset --local-dir <HU_RAW>`. wav 101개, 20 kHz 모노 16비트, 12 MB. n88이 `click/`와 `laugh/`에 같은 음원으로 두 번 들어 있다(`click/`만 쓴다). 공개 저장소에는 올리지 않는다.
 - **Hu 번호 ↔ noise_code 대응표**: Hu 파일 `n<k>` = 챌린지 `noise_code` `N<k를 3자리로>`(예: n7 = N007). `evidence/i06_hu_noise/noise_code_usage.csv`(100종 전체, 학습 포함 여부, 검증 상관), `evidence/i07_hu_retrain/hu_unseen_split_map.csv`(학습에 없는 26개 + babble의 A/B).
 - **A/B 목록**(시드 20261210, Hu 폴더별 층화, 동일 음원 n7 = n9는 같은 쪽):
@@ -42,7 +42,7 @@
    - (a) 처음부터: `steps 16000`, `eval_every 1000`, 기존 최적은 약 step 1000이었으므로 체크포인트마다 저장한다.
    - (b) `post_p2`에서 이어서(권장, 시간이 짧다): 학습률을 낮추고(예: 1e-4 → 1e-5) 3000스텝. `train_post.py`가 초기 가중치 인자를 받는지는 읽지 못했다 [확인 필요]. 없으면 `weights/post_p2.pt`를 `last.pt` 형식으로 감싸 `--resume`에 쓴다.
    - 기존 선택용 `gen_unseen3_dev`, `validation` 평가는 그대로 돌린다(학습에는 쓰지 않는다).
-4. **선택(v5hu)**: 체크포인트마다 `python eval_post_v5hu.py <repo> <v5hu 폴더> <체크포인트.pt> <out.csv>`를 실행한다(후보 캐시를 쓰므로 한 체크포인트당 수 분). 출력은 레벨 수정(피크 0.9 → int16) 후 `pesq==0.0.4` 광대역, **CPU 출력**이다. v5hu **클립 평균**이 가장 높은 체크포인트를 고른다. 카테고리 균형 평균과 카테고리별 차이도 기록한다.
+4. **선택(v5hu)**: 체크포인트마다 `python eval_ckpts.py <repo> <v5hu_int16.npy> <v5hu_cands_cpu.npy> <v5hu_baseline_perclip.csv> <out.csv> <workers> <체크포인트.pt ...>`를 실행한다(후보 캐시를 쓰므로 한 체크포인트당 수 분). 출력은 레벨 수정(피크 0.9 → int16) 후 `pesq==0.0.4` 광대역, **CPU 출력**이다. v5hu **클립 평균**이 가장 높은 체크포인트를 고른다. 카테고리 균형 평균과 카테고리별 차이도 기록한다.
 5. **확인(v4 짝수)**: 고른 체크포인트로 v4 clean 482개 중 짝수 242개를 **P2 전체 파이프라인의 CPU 출력**으로 채점해 현재 P2(레벨 수정)와 짝지은 차이와 95% CI를 낸다. 노트북 CPU로는 242개 × 27.9초 ≈ 1.9시간이므로 Colab CPU(12 vCPU, 조각 6개)에서 약 15 ~ 20분이다. `evidence/i01_p2_level/analyze_p2.py`, `evidence/i06_hu_noise/run_p2_set.py`가 조각 실행과 채점의 예다.
 6. (선택) z11a도 같은 잡음 풀로 짧게 이어 학습한 버전을 만들어 비교한다. z11a 가중치가 바뀌면 후보 캐시 전체와 P2를 다시 만들어야 하므로 시간이 남을 때만 한다.
 7. **통과하면** 레벨 수정(I01)을 포함한 `p2_fusion`과 새 `post_p2.pt`로 12-11 제출 후보를 만든다.
