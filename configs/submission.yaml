@@ -1,10 +1,13 @@
-# Submission config (round 2): gru_v8p2z11a + input level mode rms_norm (inference only).
-# rms_norm: the input is scaled to target_rms (median whole-file RMS of the train noisy files) before
-# the model; the output stays at that level (peak capped at 0.99). weights is relative to the repo root.
-method: gru_mask
+# Submission config (round 2): P2 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> per-bin
+# softmax fusion + post-filter (nrc.methods.p2_fusion; model code + licences in src/nrc/ext/). Inference only;
+# weight paths are relative to the repo root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
+method: p2_fusion
 params:
-  weights: weights/gru_v8p2z11a.pt  # resolved against the repo root, not the cwd
-  device: cpu
-  level_norm: true
+  weights: weights/gru_v8p2z11a.pt          # z11a (resolved against the repo root, not the cwd)
   level_mode: rms_norm
   target_rms: 0.079130
+  post_weights: weights/post_p2.pt          # fusion post-filter, exp/r2-post best.pt (step 1000), 171,093 params
+  mpsenet_weights: weights/mpsenet_dns.pt   # MP-SENet g_best_dns (MIT), plain state_dict
+  zip_weights: weights/zipenhancer.pt       # ZipEnhancer 16k base (Apache-2.0), plain state_dict
+  quantize_ext: true                        # 16-bit pretrained outputs, as cached for training / scoring
+  max_seconds: 6.0                          # longer inputs (or an all-zero input): z11a output alone

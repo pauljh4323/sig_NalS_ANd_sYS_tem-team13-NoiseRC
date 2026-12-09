@@ -1,0 +1,24 @@
+# Fallback for `python main.py --z11a-only`: the previous submission config (r2-ready 9221f7b configs/submission.yaml),
+# unchanged below.
+# Submission config (Challenge 2, deep learning; branch r2-prep) = configs/dl/gru_v8p2z11a.yaml (method/params verbatim):
+# gru_v8p2z11a = the previous candidate gru_v8p2z10a (BiGRU H 512, polar complex mask M = m * g * exp(j phi)) fine-tuned
+#   with the same recipe plus two noise-side augmentations (ideas from the team-internal CJY-noise-reduction branch,
+#   docs/cjy_review.md): synthetic noise as a source (p_syn 0.15: coloured / hum / beeps / sweeps / sirens / clicks) and
+#   noise spectral-shape randomisation (p_shape 0.5: 3-6 band smooth random EQ within +-12 dB); best of 102 epochs
+#   (epoch 62, early stop), seed 17. Same architecture as z10a: 9,202,965 params, 35.1 MiB; model_cfg from the checkpoint.
+# vs gru_v8p2z10a (docs/exp_r2_ext.md on exp/r2-aug): pooled G_unseen_test + G_unseen2_test + G_multi_test (820)
+#   +0.018 (z 4.8); validation 3.6893 (-0.003), val_remix 3.5459 (-0.003), G_low -0.010; probe flat; floor vs z3e passes.
+# Previous candidate:
+# gru_v8p2z10a = gru_v8p2z9b fine-tuned on 6 external noise corpora (share 0.6), best of 242 epochs (epoch 202).
+#   Validation 3.6920 / -0.01 dB, val_remix 3.5492.
+# Level mode rms_norm: the input is scaled to target_rms = 0.079130 (median whole-file RMS of the train noisy files,
+# scripts/rms_target.py) before the model; the output stays at that level (no inverse gain; peak capped at 0.99).
+# Fallbacks (copy their method/params here to revert): gru_v8p2z10a + rms_norm (configs/dl/gru_v8p2z10a.yaml; val 3.6920 /
+# -0.01 dB) and gru_v5b (configs/dl/gru_v5b_off.yaml; val 2.6962 / 16.81 dB). Round-1 submission (dsp-v7) stays on main.
+method: gru_mask
+params:
+  weights: weights/gru_v8p2z11a.pt  # resolved against the repo root, not the cwd
+  device: cpu
+  level_norm: true
+  level_mode: rms_norm
+  target_rms: 0.079130

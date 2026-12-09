@@ -1,6 +1,10 @@
 """Submission entry point: enhance every .wav under input/ -> output/ (same relative path).
 
-    python main.py [--input input] [--output output] [--config configs/submission.yaml]
+    python main.py [--input input] [--output output] [--config configs/submission.yaml] [--z11a-only] [--timing]
+
+configs/submission.yaml = P2 (p2_fusion: z11a + MP-SENet DNS + ZipEnhancer -> fusion post-filter); --z11a-only runs the
+previous candidate alone (configs/submission_z11a.yaml, gru_mask). torch runs on the CPU with 4 threads; every model is
+loaded once before the first file and the files are processed one at a time.
 
 Any channel count / sample rate is accepted: channels are averaged to mono, non-16 kHz audio is
 resampled to 16 kHz for enhancement and back to the original rate. Output keeps the input's
@@ -13,6 +17,7 @@ copied through unchanged and processing continues. CPU-only, offline.
 from __future__ import annotations
 
 import argparse
+import inspect
 import shutil
 import sys
 import time
@@ -33,12 +38,24 @@ from nrc.methods import get_method  # noqa: E402
 
 MODEL_SR = 16000
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "submission.yaml"
+Z11A_CONFIG = REPO_ROOT / "configs" / "submission_z11a.yaml"
+TORCH_THREADS = 4
 
 
 def load_method(config_path):
     with open(config_path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
-    return get_method(cfg["method"], **(cfg.get("params") or {}))
+    params = cfg.get("params") or {}
+    method = get_method(cfg["method"], **params)
+    if cfg["method"] in ("gru_mask", "p2_fusion"):  # torch methods: fixed threads, models loaded once, up front
+        import torch
+        torch.set_num_threads(TORCH_THREADS)
+        if cfg["method"] == "p2_fusion":
+            from nrc.methods import p2_fusion
+            keys = ("weights", "post_weights", "mpsenet_weights", "zip_weights")
+            defaults = {k: v.default for k, v in inspect.signature(p2_fusion.enhance).parameters.items()}
+            p2_fusion.load_all(*(params.get(k, defaults[k]) for k in keys))
+    return method
 
 
 def _fit_length(y: np.ndarray, n: int) -> np.ndarray:
@@ -98,13 +115,20 @@ def main(argv=None) -> int:
     parser.add_argument("--input", default="input")
     parser.add_argument("--output", default="output")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    parser.add_argument("--z11a-only", action="store_true",
+                        help="fallback: previous candidate gru_v8p2z11a alone (configs/submission_z11a.yaml)")
+    parser.add_argument("--timing", action="store_true", help="print wall seconds per file and per model stage")
     args = parser.parse_args(argv)
+    if args.z11a_only:
+        args.config = str(Z11A_CONFIG)
 
     in_dir, out_dir = Path(args.input).resolve(), Path(args.output).resolve()
     if not in_dir.is_dir():
         print(f"error: input directory not found: {in_dir}", file=sys.stderr)
         return 1
+    t_load = time.perf_counter()
     method = load_method(args.config)
+    t_load = time.perf_counter() - t_load
     files = sorted(p for p in in_dir.rglob("*") if p.is_file() and p.suffix.lower() == ".wav")
 
     started = time.perf_counter()
@@ -127,6 +151,14 @@ def main(argv=None) -> int:
     elapsed = time.perf_counter() - started
     print(f"main.py: processed={len(files)} failed={n_failed} clipped_samples={n_clipped} "
           f"total={elapsed:.1f}s -> {out_dir}")
+    if args.timing:
+        print(f"timing: model load {t_load:.1f}s; {elapsed / max(len(files), 1):.3f} s/file overall", file=sys.stderr)
+        p2 = sys.modules.get("nrc.methods.p2_fusion")
+        if p2 is not None and p2.TIMING["files"]:
+            tm = p2.TIMING
+            n = tm["files"]
+            print("timing: s/file " + ", ".join(f"{k} {tm[k] / n:.3f}" for k in ("z11a", "mpsenet", "zip", "post"))
+                  + f" (files {tm['files']}, z11a-only fallbacks {tm['fallback']})", file=sys.stderr)
     return 0
 
 
