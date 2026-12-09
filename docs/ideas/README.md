@@ -2,7 +2,7 @@
 
 - 이 브랜치는 **문서만** 담고 `main`에 병합하지 않는다.
 - 코드 경로는 모두 `main`(태그 `sub-20261209`, P2 포함) 기준이다.
-- 각 아이디어 파일(`I01` ~ `I06`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
+- 각 아이디어 파일(`I01` ~ `I07`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
 
 ## 아이디어 목록
 
@@ -13,7 +13,8 @@
 | [I03](I03_p2_error_analysis.md) | P2 오류 분석(SNR·잡음 출처·입력 RMS 구간별 P2 vs z11a) | 2 (진단) | 검증 완료(분석) | 이득 주장 없음. 모든 구간에서 P2 > z11a, 가장 낮은 구간은 SNR −10 / −5 dB | `evidence/i03_error_analysis/` |
 | [I04](I04_p2_tta.md) | P2 시간 이동 TTA | 보류 | **기각**(원형 이동은 홀수·짝수 모두 하락), 이음매 없는 변형은 미확정 | 원형 이동 TTA 2 / TTA 4: 홀수 −0.050 / −0.042, 짝수 −0.043 / −0.046. 무음 패딩 TTA 2는 +0.018 [−0.011, +0.058](62개) | `evidence/i04_tta/` |
 | [I05](I05_hidden_estimate.md) | 히든셋 추정 점수(v4를 챌린지 SNR 분포로 재가중)와 −10 dB 약점의 중요도 | 2 (진단) | 검증 완료(분석), v5hu(I06)로 보정 갱신 | 히든 예상: v4 재가중 3.49 ~ 3.55 → **v5hu 기준 P2 그대로 약 3.58, 레벨 수정 약 3.59 ~ 3.60**. −10 dB 구간 +0.10 = 히든 +0.003 이하 | `evidence/i05_hidden/` |
-| [I06](I06_hu_noise.md) | Hu 비음성 잡음 + NOISEX 미사용분으로 P2 후처리 필터 재학습, v5hu(처음 보는 잡음)로 선택 | 3 | **제안**(Hu 확보와 대응 확인, v5hu 측정 완료. 재학습 미실행) | 미측정. 학습에 없는 잡음 27종 대응이 목표. v5hu: z11a 3.3247(히든 3.291), P2 레벨 수정 3.6294, P2 히든 예상 약 3.58 ~ 3.60 | `evidence/i06_hu_noise/` |
+| [I06](I06_hu_noise.md) | Hu 비음성 잡음 대응 확인과 v5hu(처음 보는 잡음 평가셋) — 실행 지시는 I07 | 3 | **근거 완료**(Hu 확보, 대응 확인, v5hu 측정, 분할 유지 판단) | v5hu: z11a 3.3247(히든 3.291), P2 레벨 수정 3.6294, P2 히든 예상 약 3.58 ~ 3.60 | `evidence/i06_hu_noise/` |
+| [I07](I07_hu_retrain.md) | Hu A를 학습 풀에 넣어 post_p2 재학습 대조 실험(CTRL vs HU) + 팀원용 지시서 | 1 (12-11, 12-12 제출) | **1단계 실험 완료**: Hu 효과 기준 미달, CTRL 이어 학습 자체는 +0.03 (재현 필요) | HU − CTRL v5hu 약 +0.007(기준 +0.02 미달), v4 짝수 약 0 / CTRL − 기존 P2 v5hu +0.031, v4 짝수 +0.038 | `evidence/i07_hu_retrain/` |
 | [X01](X01_rejected.md) | 기각된 것과 이유 | - | 기각 | - | `evidence/x01_rejected/` |
 
 ## 평가 조건 (모든 수치 공통)
@@ -32,5 +33,6 @@
 - `i04_tta/`: TTA 측정 스크립트, 파일별 값(`tta_perclip.csv`), 보조 시험 기록(`tta_diagnostics.txt`).
 - `i05_hidden/`: SNR 재가중 스크립트와 표(`hidden_tables.md`, `hidden_estimate.json`).
 - `i06_hu_noise/`: 챌린지 잡음과 Hu의 대응 확인(`match_hu.py`, `match_per_sample.csv`, `match_tables.md`, `dup_check.*`), 코드 사용 현황(`noise_code_usage.csv`), A/B 분할(`noise_split_AB.csv`), v5hu 제작·측정(`build_v5hu.py`, `run_p2_set.py`, `analyze_v5hu.py`, `v5hu_perclip.csv`, `v5hu_tables.md`), GPU 래퍼와 GPU/CPU 점수 비교(`p2_gpu.py`, `gpu_vs_cpu_perclip.csv`, `pesq_chaos.py`).
+- `i07_hu_retrain/`: 재학습 지시서용 보조 파일(Hu 준비 `prepare_hu.py`, A/B 대응표 `hu_unseen_split_map.csv`, v5hu 평가 `eval_post_v5hu.py`, 후보 캐시 제작 `run_cands_set.py`).
 - `x01_rejected/`: ZipEnhancer S 단독·PCS 측정 스크립트와 클립별 PESQ.
 - 스크립트는 우리 작업 폴더 구조(`results/12_ood_v4/…`)를 가정하므로 그대로 실행되지는 않는다. 수치의 근거 확인용이다. 오디오, npy, 가중치, 외부 데이터는 이 저장소에 넣지 않았다.

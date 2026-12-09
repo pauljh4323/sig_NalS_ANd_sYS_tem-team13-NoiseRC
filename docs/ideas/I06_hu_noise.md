@@ -1,4 +1,4 @@
-# I06. Hu 비음성 잡음으로 P2 후처리 필터 재학습 제안 (상태: 제안 — Hu 확보와 v5hu 측정 완료, 재학습은 미실행)
+# I06. Hu 비음성 잡음으로 P2 후처리 필터 재학습 제안 (상태: 근거 완료 — 팀원용 실행 지시서는 [I07](I07_hu_retrain.md), 재학습은 미실행)
 
 ## 대응 확인 (챌린지 Nonspeech = Hu 컬렉션): **확인됨**
 - 출처: Hugging Face `s3prl/Nonspeech`(데이터셋)에서 받았다. 원래 OSU 주소는 사라졌고(`cse.osu.edu/directory`로 리다이렉트, 이전에는 Cloudflare 403), Wayback Machine은 자동 요청을 429로 막았다. 사본은 wav 101개, 20개 폴더, **20 kHz 모노 16비트**, 길이 0.93 ~ 8.78초(중앙값 2.95초), 12 MB다. 사용할 때는 16 kHz로 리샘플하고 원본은 그대로 두었다.
@@ -78,6 +78,13 @@
 - 한계: B는 crowd_noise 8그룹이 61%를 차지한다(학습에 없는 26개 중 17개가 crowd_noise라서). 히든셋 전체는 학습에 있는 잡음(약 74%)이 섞여 있을 수 있어 v5hu는 "처음 보는 잡음만 모은" 쪽이다 [추정]. z11a 히든 3.291 한 점으로만 비교했다.
 
 - 환경: 로컬 RTX 4050과 Colab L4 모두 연결 가능했으나, 이번 점수는 Colab CPU 출력이다. GPU와 CPU의 PESQ 차이는 `I06` 아래 "하지 말 것" 참고. evidence: `evidence/i06_hu_noise/`(대응 확인 `match_*`, `dup_check.*`, 분할 `noise_split_AB.csv`, v5 제작 `build_v5hu.py`, 측정 `run_p2_set.py`, `analyze_v5hu.py`, `v5hu_perclip.csv`, `v5hu_tables.md`, GPU/CPU 비교 `p2_gpu.py`, `gpu_vs_cpu_perclip.csv`, `pesq_chaos.py`).
+
+
+## A/B 분할 재확인 (2026-12-10): **다시 나누지 않았다**
+- 목록: A = Hu 13개 + babble 앞쪽 절반(crowd_noise n2, n4, n5, n6, n12, n13, n14, n16 / cough n83, n84 / click n90 / snore n87 / yawn n92), B = Hu 13개 + babble 뒤쪽 절반(crowd_noise n1, n3, n7, n8, n9, n10, n11, n15, n17 / cough n85 / click n89 / cry n93 / yawn n91). `evidence/i06_hu_noise/noise_split_AB.csv`, `hu_unseen_split_map.csv`.
+- 이유: (1) 학습에 없는 Hu 26개 중 17개(65%)가 crowd_noise이므로 B의 crowd_noise 61%는 그 구성을 따른 것이다(히든 잡음이 코드별 균등이라면 학습에 없는 부분의 구성이 이렇다 [추정]). (2) 카테고리를 같은 비중으로 평균해도 P2 레벨 수정 **3.6222**(클립 평균 3.6294, −0.007), P2 − z11a 이득도 카테고리별 +0.23 ~ +0.42로 같은 방향이다. z11a는 3.2902(클립 평균 3.3247)로 히든 3.291과 우연히 가깝다(95% CI [3.215, 3.366], 한 점 비교라 의미를 두지 않는다). (3) 단일 파일 카테고리(snore, cry)는 어느 쪽에 넣어도 한쪽 커버리지가 비므로 시드를 바꿔도 균형이 나아지지 않는다. (4) 다시 나누면 v5hu와 모든 측정을 새로 해야 하고, 지금까지 낸 수치와 이어지지 않는다.
+- 대신 평가할 때 **클립 평균과 카테고리 균형 평균을 둘 다** 보고한다(I07).
+- NOISEX-92 중 학습셋에 없는 종류는 **`babble` 1개**로 확정이다(15종 중 14종이 학습에 있다).
 
 ## 작업 지시 (AI에게 그대로 줄 수 있음)
 0. 준비는 끝났다: Hu 사본은 Hugging Face `s3prl/Nonspeech`에서 받는다(`hf download s3prl/Nonspeech --repo-type dataset --local-dir <데이터 폴더>`, 공개 저장소에는 올리지 않는다). A/B 목록은 `evidence/i06_hu_noise/noise_split_AB.csv`를 그대로 쓴다.

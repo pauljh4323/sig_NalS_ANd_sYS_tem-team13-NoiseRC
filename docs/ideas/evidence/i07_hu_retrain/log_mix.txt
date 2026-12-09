@@ -1,0 +1,11 @@
+train (1296, 48000) speech_ext (2164, 64000) noise_pool (1327807720,) hu_A ['babble_A.wav', 'click_n90.wav', 'cough_n83.wav', 'cough_n84.wav', 'crowd_noise_n12.wav', 'crowd_noise_n13.wav', 'crowd_noise_n14.wav', 'crowd_noise_n16.wav', 'crowd_noise_n2.wav', 'crowd_noise_n4.wav', 'crowd_noise_n5.wav', 'crowd_noise_n6.wav', 'snore_n87.wav', 'yawn_n92.wav']
+0
+500
+1000
+1500
+2000
+2500
+3000
+3500
+hu replaced 1192 of 4000 | clean {'train': 3212, 'libri': 788}
+DONE
