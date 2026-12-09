@@ -1,0 +1,21 @@
+TTA diagnostics (2026-12-10, Colab cells; outputs copied verbatim). Subset: 62 v4-clean clips (clip positions j = 0..5 mod 48 of the 482 list), baseline = level-fixed P2, shift 0.
+
+[1] grid-preserving circular shift 3200 samples (= lcm of hop 100 and 128)
+n 62 shift0 mean 3.2721 shift3200 mean 3.0871 diff -0.1849 SE 0.0311
+corr of outputs (shift0 vs shift3200) median 0.9698
+same clips shift 25 diff vs shift0 -0.0675
+same clips shift 50 diff vs shift0 -0.0896
+same clips shift 75 diff vs shift0 -0.1005
+
+[2] where does the output difference (shift 3200 vs 0, after rolling back) sit?
+share of squared output difference, mean over clips: first 0.3s 0.162 | last 0.3s 0.641 | middle 2.4s 0.197 (middle is 80% of the clip)
+first 0.3s relative error energy 0.1238
+last 0.3s relative error energy 0.6205
+middle relative error energy 0.0476
+share within +-0.1 s of the clip ends (wrap point): 0.35 (uniform would be 0.067)
+
+[3] non-circular shift: prepend 50 zeros, run P2, drop the first 50 output samples (run_p2_pad.py)
+n 62 shift0 3.2721
+zero-pad shift 50 alone - shift0: -0.0068 [-0.0290,+0.0205]
+TTA2 with zero-pad shift 50 ({0,50}) - shift0: +0.0177 [-0.0112,+0.0575]
+circular shift 50 alone - shift0 (same clips): -0.0896 [-0.1255,-0.0509]
