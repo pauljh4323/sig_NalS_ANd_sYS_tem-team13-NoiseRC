@@ -1,0 +1,3 @@
+clips 400 | found (ncc >= 0.06): 400 (100.0%)
+PESQ noisy mean 1.3458 | after subtraction (not found -> noisy) mean 4.2691 | found-only 4.2691
+by SNR: {0: 4.181, 5: 4.386, 10: 4.35, 15: 4.138}
