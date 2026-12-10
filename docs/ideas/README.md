@@ -2,7 +2,7 @@
 
 - 이 브랜치는 **문서만** 담고 `main`에 병합하지 않는다.
 - 코드 경로는 모두 `main`(태그 `sub-20261209`, P2 포함) 기준이다.
-- 각 아이디어 파일(`I01` ~ `I12`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
+- 각 아이디어 파일(`I01` ~ `I13`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
 
 ## 아이디어 목록
 
@@ -17,8 +17,9 @@
 | [I07](I07_hu_retrain.md) | Hu A를 학습 풀에 넣어 post_p2 재학습 대조 실험(CTRL vs HU) + 팀원용 지시서 | 1 (12-11, 12-12 제출) | **1단계 실험 완료**: Hu 효과 기준 미달, CTRL 이어 학습 자체는 +0.03 (시드 2/3/4 재현, **제출 후보 브랜치 준비됨(`CJY-submit-ctrl`, 커밋 47b4f5f, 팀원 e2e 확인 후 병합)**) | HU − CTRL v5hu 약 +0.007(기준 +0.02 미달), v4 짝수 약 0 / CTRL − 기존 P2 v5hu +0.031, v4 짝수 +0.038 | `evidence/i07_hu_retrain/` |
 | [I09](I09_post_ensemble.md) | 후처리 필터 출력 평균(체크포인트·시드) | 1 | **측정 완료** | CTRL 시드 2/3/4 단독 3.658 ~ 3.663, 3개 평균 +0.0017 [−0.005, +0.011]: 이득 없음(기각). CTRL 이어 학습 +0.03이 세 시드에서 재현됨 | `evidence/i09_i12_ideas/` |
 | [I10](I10_signflip_tta.md) | 부호 반전 TTA (f(x)와 −f(−x) 평균) | 1 | **기각**(이득 없음) | 최대 +0.0036 [−0.0008, +0.0105], 시간 2배 | `evidence/i09_i12_ideas/` |
-| [I11](I11_new_candidates.md) | 새 후보 모델 6종(MossFormerGAN, FRCRN, MossFormer2 48K, SepFormer DNS4, TF-Locoformer DNS, DPDFNet-8) | 3 | **TF-Locoformer만 유망** | 고정 비중 융합 w=0.04 약 +0.027 [+0.02, +0.035](v5hu), CPU 약 16초/클립 추가 | `evidence/i09_i12_ideas/` |
+| [I11](I11_new_candidates.md) | 새 후보 모델 6종(MossFormerGAN, FRCRN, MossFormer2 48K, SepFormer DNS4, TF-Locoformer DNS, DPDFNet-8) | 3 | **TF-Locoformer만 유망**(K=4 재학습은 I13) | 고정 비중 융합 w=0.04 약 +0.027 [+0.02, +0.035](v5hu), CPU 약 16초/클립 추가 | `evidence/i09_i12_ideas/` |
 | [I12](I12_reference_lookup.md) | 기준 잡음 대조(잡음 코퍼스 원본에서 찾아 빼기) | - | **규정 확인 필요, 조교 확인 전 사용 금지** | 측정만: v5hu 평균 PESQ 약 4.27(찾은 비율 100%) | `evidence/i09_i12_ideas/` |
+| [I13](I13_k4_locoformer.md) | K=4 후처리 필터 + TF-Locoformer DNS 후보(CTRL에서 이어 재학습) | 1 | **측정 완료, 적용은 시간 제한 확인 후 결정** | v5hu CTRL 2500 3.6625 → **3.777** (+0.114 [+0.096, +0.132], 시드 2/3 동일), v4 짝수 CTRL+TF 융합 대비 +0.057 ~ +0.061. 비용: TF 60 MB, CPU 약 16초/클립 추가 | `evidence/i13_k4_locoformer/` |
 | [X01](X01_rejected.md) | 기각된 것과 이유 | - | 기각 | - | `evidence/x01_rejected/` |
 
 ## 평가 조건 (모든 수치 공통)
