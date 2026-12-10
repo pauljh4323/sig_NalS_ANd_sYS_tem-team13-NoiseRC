@@ -1,0 +1,24 @@
+/content/drive/MyDrive/deep_learning_noise_reduction_challenge/for_claude/colab/results/37_hu_input_ft/train_cont.py:62: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  run.append(float(loss))
+step 50/1000 loss 0.8409 lr 9.95e-05 34s
+step 100/1000 loss 0.8568 lr 9.78e-05 67s
+step 150/1000 loss 0.8322 lr 9.52e-05 100s
+step 200/1000 loss 0.7936 lr 9.15e-05 133s
+step 250/1000 loss 0.8116 lr 8.69e-05 166s
+step 300/1000 loss 0.8452 lr 8.16e-05 200s
+step 350/1000 loss 0.8554 lr 7.56e-05 233s
+step 400/1000 loss 0.8317 lr 6.90e-05 266s
+step 450/1000 loss 0.7714 lr 6.22e-05 299s
+step 500/1000 loss 0.8265 lr 5.51e-05 332s
+step 550/1000 loss 0.7863 lr 4.81e-05 365s
+step 600/1000 loss 0.8337 lr 4.12e-05 399s
+step 650/1000 loss 0.8269 lr 3.47e-05 432s
+step 700/1000 loss 0.8358 lr 2.87e-05 465s
+step 750/1000 loss 0.8411 lr 2.33e-05 498s
+step 800/1000 loss 0.8052 lr 1.87e-05 531s
+step 850/1000 loss 0.8150 lr 1.50e-05 564s
+step 900/1000 loss 0.8161 lr 1.22e-05 597s
+step 950/1000 loss 0.8160 lr 1.06e-05 631s
+step 1000/1000 loss 0.8140 lr 1.00e-05 664s
+DONE 664

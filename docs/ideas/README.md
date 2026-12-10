@@ -2,7 +2,7 @@
 
 - 이 브랜치는 **문서만** 담고 `main`에 병합하지 않는다.
 - 코드 경로는 모두 `main`(태그 `sub-20261209`, P2 포함) 기준이다.
-- 각 아이디어 파일(`I01` ~ `I13`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
+- 각 아이디어 파일(`I01` ~ `I14`, `X01`)은 **AI에게 그대로 붙여넣어** 쓰면 된다. 구조: 배경 / 근거 / 작업 지시 / 확인 방법 / 하지 말 것.
 
 ## 아이디어 목록
 
@@ -20,6 +20,7 @@
 | [I11](I11_new_candidates.md) | 새 후보 모델 6종(MossFormerGAN, FRCRN, MossFormer2 48K, SepFormer DNS4, TF-Locoformer DNS, DPDFNet-8) | 3 | **TF-Locoformer만 유망**(K=4 재학습은 I13) | 고정 비중 융합 w=0.04 약 +0.027 [+0.02, +0.035](v5hu), CPU 약 16초/클립 추가 | `evidence/i09_i12_ideas/` |
 | [I12](I12_reference_lookup.md) | 기준 잡음 대조(잡음 코퍼스 원본에서 찾아 빼기) | - | **규정 확인 필요, 조교 확인 전 사용 금지** | 측정만: v5hu 평균 PESQ 약 4.27(찾은 비율 100%) | `evidence/i09_i12_ideas/` |
 | [I13](I13_k4_locoformer.md) | K=4 후처리 필터 + TF-Locoformer DNS 후보(CTRL에서 이어 재학습) | 1 | **측정 완료, 적용은 시간 제한 확인 후 결정** | v5hu CTRL 2500 3.6625 → **3.777** (+0.114 [+0.096, +0.132], 시드 2/3 동일), v4 짝수 CTRL+TF 융합 대비 +0.057 ~ +0.061. 비용: TF 60 MB, CPU 약 16초/클립 추가 | `evidence/i13_k4_locoformer/` |
+| [I14](I14_hu_input_ft.md) | 입력 모델(MP-SENet DNS)을 Hu 잡음으로 미세조정 후 P2에 교체 | 3 | **효과 작음(지시서 기준 "무효")** | v5hu P2 안 Hu − 대조 **+0.009 [+0.007, +0.011]** (단독 +0.018), 기준 +0.02 미달 | `evidence/i14_hu_input_ft/` |
 | [X01](X01_rejected.md) | 기각된 것과 이유 | - | 기각 | - | `evidence/x01_rejected/` |
 
 ## 평가 조건 (모든 수치 공통)
