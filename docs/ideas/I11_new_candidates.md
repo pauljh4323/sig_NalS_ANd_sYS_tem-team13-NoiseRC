@@ -33,7 +33,7 @@
 
   w 0.03 ~ 0.05에서 평탄해서 우연한 한 점이 아니다. w는 v5hu에서 골랐으므로 약간 낙관적이다(홀수 클립 +0.0244, 짝수 클립 +0.0300로 둘 다 양수).
 - 카테고리별(w=0.05) 이득: babble +0.014, click +0.045, cough +0.067, crowd_noise +0.019, cry +0.034, yawn +0.045. **SNR별: 0 dB +0.093, 5 dB +0.029, 10 dB +0.021, 15 dB +0.016.** 모든 구간에서 양수이고 낮은 SNR에서 크다.
-- 비용: CPU 추론 약 16초/클립(2스레드, 병행 측정)으로 현재 P2 전체(약 11초)보다 크다. 대회 추론 시간 제한이 있는지는 확인하지 못했다 [확인 필요]. GPU에서는 0.3초 안팎이다.
+- 비용: CPU 추론 약 16초/클립(2스레드, 병행 측정)으로 현재 P2 전체(약 11초)보다 크다. 시간 제한 없음. GPU에서는 0.3초 안팎이다.
 
 ## 판단과 다음 단계
 - 고정 비중 융합 w=0.04는 학습 없이 +0.027이다. 이 이득은 v5hu에서만 측정했고 v4 짝수는 확인하지 못했다(후보 캐시 재생성 약 1.5시간).
@@ -48,7 +48,6 @@
 - 오라클 점수를 이득으로 보고하기(실제로는 파일별로 고를 수 없다).
 - v5hu로 w를 고르고 같은 v5hu 값을 최종 성능으로 쓰기(+0.027은 약간 낙관적).
 - 나머지 5개 후보(MossFormerGAN, FRCRN, MossFormer2 48K, SepFormer DNS4, DPDFNet-8)를 다시 시도하기: 이득이 없다.
-- TF-Locoformer CPU 시간 제한을 확인하지 않고 제출에 넣기.
 
 ## 설치 메모
 - ClearerVoice-Studio(`pip install clearvoice --no-deps` 후 의존성만 선택 설치, numpy 다운그레이드 피함), SepFormer DNS4는 `pip install speechbrain`, DPDFNet은 `pip install dpdfnet`(ONNX, `dpdfnet8`)로 모두 30분 안에 동작했다. 설치 실패로 건너뛴 모델은 없다. 단, MossFormerGAN은 생성기 체크포인트만, MossFormer2 48K는 16k→48k→16k 변환을 래퍼가 처리한다.

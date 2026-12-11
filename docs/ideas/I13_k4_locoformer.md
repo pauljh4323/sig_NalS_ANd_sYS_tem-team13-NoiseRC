@@ -30,7 +30,7 @@ v4 짝수 242개(독립 확인): 기존 P2 + 보정 3.3932, CTRL 2500 3.4258, CT
 1. TF-Locoformer 코드(`merlresearch/tf-locoformer`, Apache-2.0)와 DNS 체크포인트(`egs2/dns_ins20/enh1/exp/.../valid.loss.ave_5best.pth`, 60 MB, Git LFS)를 받고, README에 출처·라이선스를 적는다. **가중치 처리**: 60 MB는 Git LFS로 올리거나 fp16으로 저장해 크기를 반으로 줄인다. fp16 저장 후 fp32로 로드했을 때 출력과 v5hu PESQ 차이가 0.001 안인지 먼저 확인할 것(이 측정은 아직 하지 않았다).
 2. K=4 후처리 가중치로 `weights/post_p2.pt`를 교체한다(`postfilt.load` 형식 `{config(k=4), state, extra}`). 후보 가중치는 이 브랜치의 `docs/ideas/evidence/i13_k4_locoformer/weights/post_k4_seed2_step2500.pt`, `post_k4_seed3_step2500.pt`(각 697,453 B, sha256 앞 16자 d87abf1f86e7c16d / df31bbbad7843110, 우리가 학습한 후처리 필터만이고 TF 가중치는 포함하지 않는다), 선택은 v5hu를 둘로 나눠 한쪽에서 고르고 다른 쪽에서 확인하는 쪽이 안전하다. CTRL 후처리(`I07`, 가중치 `evidence/i07_hu_retrain/weights/post_p2_ctrl.pt`)와 출력 피크 0.9(`I01`)를 먼저 적용한 위에 얹는다.
 3. `main.py` 후보 생성에 TF-Locoformer를 넣는다. 모델 설정: `TFLocoformerSeparator(num_spk=1, n_layers=6, emb_dim=128, norm_type="rmsgroupnorm", num_groups=4, tf_order="ft", n_heads=4, flash_attention=False, ffn_type=["swiglu_conv1d","swiglu_conv1d"], ffn_hidden_dim=[384,384], conv1d_kernel=4, conv1d_shift=1, dropout=0.0, eps=1e-5)`, state_dict 키는 첫 접두어 한 단계를 떼고 `strict=True`. 입력은 정규화 없이 STFT 256/128 Hann으로 넣고 **마스크를 곱하지 않고** 출력 복소 스펙트럼을 그대로 iSTFT(길이는 입력에 맞춘다). 후처리에 넘기는 **후보 순서는 z11a, MP-SENet, ZipEnhancer, TF-Locoformer** (학습과 같아야 한다).
-4. **추론 시간**: TF가 CPU 약 16초/클립(병행 측정)이라 현재 후보(약 10 ~ 11초)와 합치면 클립당 약 26초 이상, 483개면 약 3.5시간 이상일 수 있다. 대회 시간 제한을 운영진에게 확인한다. 제한이 맞지 않으면 TF 없이 CTRL 후처리만 쓴다.
+4. **추론 시간**: TF가 CPU 약 16초/클립(병행 측정)이라 현재 후보(약 10 ~ 11초)와 합치면 클립당 약 26초 이상, 483개면 약 3.5시간 이상일 수 있다. 시간 제한 없음.
 5. **라이선스**: TF-Locoformer Apache-2.0(위). 학습 외부 풀에 NOISEX-92 14종이 들어 있고 이 라이선스는 아직 확인하지 않았다 [확인 필요]. README 학습 데이터 목록에 적을 것.
 
 ## 확인 방법
