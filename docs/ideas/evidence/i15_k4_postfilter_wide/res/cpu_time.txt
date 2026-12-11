@@ -1,0 +1,34 @@
+postfilter ch48 K=4 s/file 0.194
+postfilter ch64 K=4 s/file 0.3
+/content/ug/external/urgent25/tfgridnetv3_separator.py:369: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @torch.cuda.amp.autocast(enabled=False)
+TF-GridNetV3 (URGENT25) s/file 5.928
+/content/tf-locoformer/standalone/tflocoformer_separator.py:521: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @torch.cuda.amp.autocast(enabled=False)
+/usr/lib/python3.13/contextlib.py:109: FutureWarning: `torch.backends.cuda.sdp_kernel()` is deprecated. In the future, this context manager will be removed. Please see `torch.nn.attention.sdpa_kernel()` for the new context manager, with updated signature.
+  self.gen = func(*args, **kwds)
+<All keys matched successfully>
+TF-Locoformer s/file 11.519
+Running FRCRN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:40<00:00, 40.04s/it]100%|██████████| 1/1 [00:40<00:00, 40.04s/it]
+Running FRCRN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:39<00:00, 39.63s/it]100%|██████████| 1/1 [00:39<00:00, 39.63s/it]
+Running FRCRN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:39<00:00, 39.92s/it]100%|██████████| 1/1 [00:39<00:00, 39.92s/it]
+Running FRCRN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:39<00:00, 39.94s/it]100%|██████████| 1/1 [00:39<00:00, 39.94s/it]
+Running FRCRN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:41<00:00, 41.83s/it]100%|██████████| 1/1 [00:41<00:00, 41.83s/it]
+FRCRN_SE_16K s/file 40.338
+Running MossFormerGAN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:11<00:00, 11.64s/it]100%|██████████| 1/1 [00:11<00:00, 11.64s/it]
+Running MossFormerGAN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:11<00:00, 11.31s/it]100%|██████████| 1/1 [00:11<00:00, 11.31s/it]
+Running MossFormerGAN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:11<00:00, 11.09s/it]100%|██████████| 1/1 [00:11<00:00, 11.09s/it]
+Running MossFormerGAN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:11<00:00, 11.62s/it]100%|██████████| 1/1 [00:11<00:00, 11.62s/it]
+Running MossFormerGAN_SE_16K ...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:11<00:00, 11.64s/it]100%|██████████| 1/1 [00:11<00:00, 11.64s/it]
+MossFormerGAN_SE_16K s/file 11.421
+DONE
