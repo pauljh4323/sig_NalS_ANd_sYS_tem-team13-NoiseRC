@@ -45,4 +45,4 @@ v4 짝수 242개(독립 확인): 기존 P2 + 보정 3.3932, CTRL 2500 3.4258, CT
 - 이 결과를 숨김 셋 보장으로 말하기(추정일 뿐이다).
 
 ## 재현
-`evidence/i13_k4_locoformer/`: `train_k4.py`, `tf_mix.py`, `tf_run.py`, `k4_chain.sh`, `ideas_lib4.py`, `k4_eval.py`, `k4_v4.py`, 결과 `res/k4_eval.txt`, `res/k4_v4.txt`. TF-Locoformer 가중치와 npy는 올리지 않았다. 후처리 K=4 가중치 2개(각 0.7 MB)만 `weights/`에 있다.
+`evidence/i13_k4_locoformer/`: `train_k4.py`, `tf_mix.py`, `tf_run.py`, `k4_chain.sh`, `ideas_lib4.py`, `k4_eval.py`, `k4_v4.py`, 결과 `res/k4_eval.txt`, `res/k4_v4.txt`. TF-Locoformer 가중치(60 MB, Git LFS)는 `evidence/i13_k4_locoformer/weights/tfloco/`에 라이선스·출처와 함께 있다(2026-12-13 추가). npy는 올리지 않았다. 후처리 K=4 가중치 2개(각 0.7 MB)만 `weights/`에 있다.
