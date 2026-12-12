@@ -1,0 +1,15 @@
+23de5ec475a223b812ad1fb787d2d42991b3085588216d3259bed8ab15f3333d  sub/weights/gru_v8p2z11a.pt
+760f80d394e61bb71d6dbab70c43ab168a9f5dd68bd6396aca9f2ac8b15ea180  sub/weights/mpsenet_dns.pt
+7a3275e28f741708fa68e567f252576d4e7a4909550064803321b22a40c59c23  sub/weights/post_k4.pt
+fa3e99feb6c7cf4694e7aca5b6421eb94ac4f561489682a4d18088b53a9e4228  sub/weights/post_p2.pt
+6ffa518f2b73bed289e38349366eb777c94b9130acc32bf4c085cb049d9d1666  sub/weights/tfloco_dns.pth
+f28f1c0513e5b54da9590a24b2d0caffbb8c665022ef5c8973d50278a5f18a09  sub/weights/zipenhancer.pt
+timing: model load 3.8s; 90.346 s/file overall
+timing: s/file z11a 0.828, mpsenet 14.497, zip 18.246, tfloco 53.381, post 3.386 (files 5, z11a-only fallbacks 0)
+main.py: processed=5 failed=0 clipped_samples=0 total=451.7s -> /content/sub_out
+SUB speaker007_utt01_seg0001_noisy.wav len 48000 48000 max_abs_diff_lsb 0
+SUB speaker007_utt01_seg0002_noisy.wav len 48000 48000 max_abs_diff_lsb 0
+SUB speaker007_utt01_seg0003_noisy.wav len 48000 48000 max_abs_diff_lsb 0
+SUB speaker007_utt01_seg0004_noisy.wav len 48000 48000 max_abs_diff_lsb 0
+SUB speaker007_utt01_seg0005_noisy.wav len 48000 48000 max_abs_diff_lsb 0
+VERIFY_DONE
