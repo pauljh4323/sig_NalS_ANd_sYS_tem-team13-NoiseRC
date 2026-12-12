@@ -1,4 +1,4 @@
-# 최종 보고서·README용 출처 정리 (2026-12-12 작성)
+# 최종 보고서·README용 출처 정리 (2026-12-12 작성, 12-13 검증 점수 추가)
 
 보고서 본문이 아니라 **출처와 사실 확인용 자료**다. 대상 구성은 K=4(z11a, MP-SENet DNS, ZipEnhancer, TF-Locoformer DNS → 후처리 필터)다. 팀원이 실제로 학습·제출하는 내용이 다르면 그에 맞게 고친다.
 
@@ -9,7 +9,15 @@
 1. **제출 횟수**: 공지 원문의 "팀당 주 1회"는 막바지에 **하루 1회로 풀렸다**(2026-12-13 사용자 확인). 12-13에도 1회 제출할 수 있다.
 2. **TF-Locoformer 가중치는 저장소에 넣어야 한다.** 사본: CJY-ideas `docs/ideas/evidence/i13_k4_locoformer/weights/tfloco/tfloco_dns.pth`(Git LFS). 공지: "추론에 필요한 가중치와 설정을 제출본에 포함해, 실행 중 추가 다운로드가 필요하지 않도록". 파일 59,972,116 B(약 60 MB)라 Git LFS 권장(GitHub는 50 MB 초과 시 경고, 100 MB 초과 거부).
 3. **`requirements.txt`**: TF-Locoformer 코드(`standalone/tflocoformer_separator.py`)는 `rotary-embedding-torch`와 `packaging`을 import한다 [확인]. 추가하고 버전을 고정한다. 코드도 `src/nrc/ext/`에 넣고 LICENSE와 SOURCE.md를 함께 둔다.
-4. **Validation PESQ-WB와 SNR (164개)**: K=4 구성으로는 **아직 측정하지 않았다.** README와 보고서에 필요하다. v5hu 점수로 대신하면 안 된다.
+4. **Validation PESQ-WB와 SNR (164개)**: 12-13에 측정했다(아래 표, Colab CPU, `pesq==0.0.4`). README와 보고서에는 **제출하는 구성의 값**을 적는다.
+
+| 구성 | 피크 0.9 적용 (PESQ / SNR) | 적용 안 함 (PESQ / SNR) |
+|---|---|---|
+| P2 (현재 제출) | 3.8823 / −3.51 dB | 3.8431 / −0.02 dB (README의 3.8430 / −0.02 재현) |
+| K=4, ch 48, step 2500 | 3.9570 / −3.58 dB | 3.8541 / 0.03 dB |
+| K=4, ch 96, step 6000 | **3.9859** / −3.56 dB | 3.7833 / 0.04 dB |
+
+   ch 96은 피크 0.9 없이 쓰면 P2보다 낮다. **반드시 같이 적용한다.** SNR이 −3.5 dB로 내려가는 것은 출력 음량을 키워 저장하기 때문이다. 적용 코드는 `evidence/i13_k4_locoformer/apply/`(`python apply.py <팀 저장소 복사본> <후처리 .pt> <tfloco_dns.pth>`), ch 96 가중치는 `evidence/i15_k4_postfilter_wide/weights/`, 파일별 점수는 `evidence/i13_k4_locoformer/val_164/`. K=4(ch 48) 적용본의 `main.py` 출력 5개는 점수 측정 출력과 0 LSB 차이였다. Colab 2코어에서 K=4는 파일당 약 88초(TF 54초, ZipEnhancer 18초, MP-SENet 14초)였고, 팀원 노트북 시간은 재지 않았다.
 5. 새로 내려받아 README 명령으로 실행되는지(LFS 파일 포함) 확인한다.
 6. 일정: 챌린지 12-13까지, 최종 보고서 12-14까지(A4 10쪽 내외, 11 pt).
 
