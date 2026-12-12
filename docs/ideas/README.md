@@ -25,6 +25,8 @@
 | [I16](I16_eval_noise_in_training.md) | 평가 잡음(Hu B 앞 70%, babble 후반부 앞 70%)을 후처리 학습에 넣고 뒤 30% 시간 분할 점검 세트로 확인 | 1 | **측정 완료(시드 1개, 효과 작음)** | 점검 세트 대조(ch 64) 대비 **+0.016 [+0.009, +0.025]**, v4 짝수 +0.025, babble은 −0.015 | `evidence/i16_eval_noise_in_training/` |
 | [X01](X01_rejected.md) | 기각된 것과 이유 | - | 기각 | - | `evidence/x01_rejected/` |
 
+- 보고서·README용 출처 정리(사전학습 모델, 학습 계보, 데이터 라이선스, 참고 문헌, 제출 전 확인 항목): [REPORT_SOURCES.md](REPORT_SOURCES.md)
+
 ## 평가 조건 (모든 수치 공통)
 - 평가셋: v4 = WHAM! tt, UrbanSound8K, FSDnoisy18k test의 잡음을 공식 Validation clean 음성에 SNR −10~20 dB로 섞은 600개 중, 팀 학습 풀과 겹치지 않는 **482개**(`evidence/clean_for_team_z10.csv`, `set=v4`, `clean_for_team=True`). 홀수 240 / 짝수 242(v4 인덱스 홀짝).
 - 채점: `pesq==0.0.4` 광대역, 16 kHz, `nrc.io.to_pcm16` 방식의 int16 변환 후. 신뢰구간은 짝지은 차이의 부트스트랩 95%(2000회).
