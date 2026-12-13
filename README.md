@@ -3,10 +3,10 @@
 | 항목 | 내용 |
 |---|---|
 | 팀 / 회차 | 잡 음 처 리 반 / 2차 챌린지 |
-| 제출 버전 | 태그 `sub-20261209` / 커밋 `태그가 가리키는 커밋` |
-| 모델 | P2 — `gru_v8p2z11a` (BiGRU 극좌표 복소 마스크) + 공개 사전학습 모델 MP-SENet (DNS 체크포인트, MIT)·ZipEnhancer (Apache-2.0)의 출력을 주파수 bin마다 섞는 후처리 CNN. 설정 `configs/submission.yaml`, 가중치 `weights/` 4개 (각 50 MB 미만) |
-| Validation | PESQ-WB 3.8430 / SNR −0.02 dB (164개 파일, `pesq==0.0.4`) |
-| 처리 시간 | 3 s 파일 483개, CPU 4스레드 약 3.7시간 (파일당 27.9 s × 483; Intel Core i5-1240P 노트북, 부하 시 클럭 약 1.4 GHz, 2026-12-09 측정); 파일당 MP-SENet 16.9 s, ZipEnhancer 9.9 s, `gru_v8p2z11a` 0.35 s, 후처리 0.8 s, 합계 27.9 s (`python main.py --timing`) |
+| 제출 버전 | 태그 `sub-20261213` / 커밋 `태그가 가리키는 커밋` |
+| 모델 | P2-ens — `gru_v8p2z11a` (BiGRU 극좌표 복소 마스크) + 공개 사전학습 모델 MP-SENet (DNS 체크포인트, MIT)·ZipEnhancer (Apache-2.0)의 출력을 주파수 bin마다 섞는 후처리 CNN 5개 (같은 방법, 학습 seed 2·1·3·4·5)의 출력 복소 STFT 평균. 설정 `configs/submission.yaml`, 가중치 `weights/` 8개 (각 50 MB 미만) |
+| Validation | PESQ-WB 3.8575 / SNR −0.02 dB (164개 파일, `pesq==0.0.4`) |
+| 처리 시간 | 3 s 파일 483개, CPU 4스레드 약 1.4시간 (파일당 10.3 s × 483; Intel Core i5-1240P 노트북, 2026-12-13 측정; 파일당 MP-SENet 4.5 s, ZipEnhancer 4.1 s, `gru_v8p2z11a` 0.25 s, 후처리 5개 1.5 s, `python main.py --timing`). 같은 노트북이 느렸던 2026-12-09 기준(파일당 약 30 s)이면 약 4시간 |
 | 예비 | `python main.py --z11a-only` = `gru_v8p2z11a` 단독 (validation 3.6893 / −0.15 dB) |
 
 ## 설치
@@ -41,6 +41,9 @@ python main.py
   손실 = −PESQ (torch-pesq, 학습에만 사용). 데이터 = 챌린지 train 음성 + train 잡음 + 외부 잡음 6개 코퍼스 train_pool로 만든 3 s 혼합 8,000개. Adam 3e-4 → 3e-5 cosine, batch 8, 16,000 step, seed 2, Google Colab GPU.
   체크포인트는 학습에 쓰지 않은 외부 잡음 dev 세트(G_unseen3_dev)로만 골랐습니다 (step 1000). 세 입력 모델은 고정했습니다.
 - 선택: 결과를 보기 전에 정한 규칙으로 `gru_v8p2z11a` 대비 처음 보는 잡음 평가 세트 G_unseen3_test +0.280 PESQ (z 26.2), 4개 세트 합산 +0.300 (z 52.2), validation +0.154, val_remix +0.170.
+- P2-ens 후처리 5개 (`weights/post_p2.pt` = seed 2, `weights/post_p2_s1.pt`, `weights/post_p2_s3.pt`, `weights/post_p2_s4.pt`, `weights/post_p2_s5.pt`; 각 171,093 파라미터, 0.66 MB): P2와 같은 구조·데이터(혼합 8,000개)·손실·최적화로 seed만 바꿔 학습하고, 각각 G_unseen3_dev로만 체크포인트를 골랐습니다 (seed 1: step 4000, 3: 3000, 4: 1000, 5: 1000).
+  추론 때 다섯 CNN의 출력 복소 STFT를 같은 가중치로 평균한 뒤 ISTFT를 한 번 합니다 (앙상블 선택 없음).
+- 선택: 결과를 보기 전에 정한 규칙(2026-12-10)으로 P2 대비 G_unseen3_test +0.0234 PESQ (z 5.7), 4개 세트 합산(1,148개) +0.0277 (z 15.2), validation +0.015, val_remix +0.018, G_low +0.021, 입력 레벨 −30–0 dB에서 같은 PESQ.
 
 ### `gru_v8p2z11a` (P2의 첫 단계, 예비)
 

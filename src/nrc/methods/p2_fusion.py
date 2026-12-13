@@ -7,6 +7,8 @@ Models are loaded once (module caches) and run on the CPU with torch.set_num_thr
 Fallback to the z11a output alone (y = z), with one line on stderr: an all-zero input (the pretrained models divide by
 its RMS), an input longer than max_seconds (the time attention of MP-SENet grows with L^2: 10 s needs several GB; P2
 was trained and scored on 3 s files only), or an exception / non-finite output in the pretrained or post-filter stages.
+p2_ens (exp/r2-p3, docs/experiments/r2_p3.md; default off, configs/post/p2_ens.yaml): the same function with post_weights
+= a list of post-filter checkpoints; their output complex STFTs are averaged (postfilt.enhance_ens). One path = P2.
 TIMING accumulates wall seconds per stage (z11a, mpsenet, zip, post) and file counts for main.py --timing.
 """
 from __future__ import annotations
@@ -42,17 +44,22 @@ def _post(path: str):
     return _POST[key]
 
 
-def load_all(weights: str, post_weights: str, mpsenet_weights: str, zip_weights: str) -> None:
+def _paths(post_weights) -> list[str]:
+    return [post_weights] if isinstance(post_weights, str) else list(post_weights)
+
+
+def load_all(weights: str, post_weights, mpsenet_weights: str, zip_weights: str) -> None:
     """Load every model once (main.py calls this before the first file, so loading is not counted per file)."""
     from ..ext import mpsenet, zipenhancer
     gru_mask._model(weights, "cpu")
-    _post(post_weights)
+    for p in _paths(post_weights):
+        _post(p)
     mpsenet.load(_abs(mpsenet_weights))
     zipenhancer.load(_abs(zip_weights))
 
 
 def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", level_mode: str = "rms_norm",
-            target_rms: float = 0.079130, post_weights: str = "weights/post_p2.pt",
+            target_rms: float = 0.079130, post_weights: str | list = "weights/post_p2.pt",
             mpsenet_weights: str = "weights/mpsenet_dns.pt", zip_weights: str = "weights/zipenhancer.pt",
             quantize_ext: bool = True, max_seconds: float = 6.0):
     if sr != 16000:
@@ -76,7 +83,11 @@ def enhance(noisy, sr: int = 16000, weights: str = "weights/gru_v8p2z11a.pt", le
         t2 = time.perf_counter()
         q = zipenhancer.enhance(x, _abs(zip_weights), quantize=quantize_ext)
         t3 = time.perf_counter()
-        y = postfilt.enhance(_post(post_weights), x, [z, m, q])
+        paths = _paths(post_weights)
+        if len(paths) == 1:
+            y = postfilt.enhance(_post(paths[0]), x, [z, m, q])
+        else:  # p2_ens
+            y = postfilt.enhance_ens([_post(p) for p in paths], x, [z, m, q])
         t4 = time.perf_counter()
         if not np.isfinite(y).all() or y.shape != z.shape:
             raise ValueError("non-finite or mis-shaped post-filter output")

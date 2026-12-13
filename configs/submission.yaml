@@ -1,13 +1,19 @@
-# Submission config (round 2): P2 = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> per-bin
-# softmax fusion + post-filter (nrc.methods.p2_fusion; model code + licences in src/nrc/ext/). Inference only;
-# weight paths are relative to the repo root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
-method: p2_fusion
+# Submission config (round 2): P2-ens = z11a (gru_v8p2z11a, rms_norm) + MP-SENet DNS + ZipEnhancer -> 5 fusion
+# post-filters (same architecture, seeds 2/1/3/4/5) whose output complex STFTs are averaged (nrc.methods.p2_fusion,
+# post_weights = list; model code + licences in src/nrc/ext/). Inference only; weight paths are relative to the repo
+# root. Fallback: python main.py --z11a-only (configs/submission_z11a.yaml).
+method: p2_ens
 params:
-  weights: weights/gru_v8p2z11a.pt          # z11a (resolved against the repo root, not the cwd)
+  weights: weights/gru_v8p2z11a.pt
   level_mode: rms_norm
   target_rms: 0.079130
-  post_weights: weights/post_p2.pt          # fusion post-filter, exp/r2-post best.pt (step 1000), 171,093 params
-  mpsenet_weights: weights/mpsenet_dns.pt   # MP-SENet g_best_dns (MIT), plain state_dict
-  zip_weights: weights/zipenhancer.pt       # ZipEnhancer 16k base (Apache-2.0), plain state_dict
-  quantize_ext: true                        # 16-bit pretrained outputs, as cached for training / scoring
-  max_seconds: 6.0                          # longer inputs (or an all-zero input): z11a output alone
+  post_weights:                             # 5 fusion post-filters, outputs averaged as complex STFTs
+    - weights/post_p2.pt        # P2 (seed 2, exp/r2-post best.pt step 1000)
+    - weights/post_p2_s1.pt
+    - weights/post_p2_s3.pt
+    - weights/post_p2_s4.pt
+    - weights/post_p2_s5.pt
+  mpsenet_weights: weights/mpsenet_dns.pt
+  zip_weights: weights/zipenhancer.pt
+  quantize_ext: true
+  max_seconds: 6.0

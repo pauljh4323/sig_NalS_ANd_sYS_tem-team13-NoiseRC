@@ -2,8 +2,8 @@
 
     python main.py [--input input] [--output output] [--config configs/submission.yaml] [--z11a-only] [--timing]
 
-configs/submission.yaml = P2 (p2_fusion: z11a + MP-SENet DNS + ZipEnhancer -> fusion post-filter); --z11a-only runs the
-previous candidate alone (configs/submission_z11a.yaml, gru_mask). torch runs on the CPU with 4 threads; every model is
+configs/submission.yaml = P2-ens (p2_ens: z11a + MP-SENet DNS + ZipEnhancer -> 5 fusion post-filters, complex-STFT
+mean; P2 = the same with one post-filter); --z11a-only runs z11a alone (configs/submission_z11a.yaml, gru_mask). torch runs on the CPU with 4 threads; every model is
 loaded once before the first file and the files are processed one at a time.
 
 Any channel count / sample rate is accepted: channels are averaged to mono, non-16 kHz audio is
@@ -47,10 +47,10 @@ def load_method(config_path):
         cfg = yaml.safe_load(f) or {}
     params = cfg.get("params") or {}
     method = get_method(cfg["method"], **params)
-    if cfg["method"] in ("gru_mask", "p2_fusion"):  # torch methods: fixed threads, models loaded once, up front
+    if cfg["method"] in ("gru_mask", "p2_fusion", "p2_ens"):  # torch methods: fixed threads, models loaded once, up front
         import torch
         torch.set_num_threads(TORCH_THREADS)
-        if cfg["method"] == "p2_fusion":
+        if cfg["method"] in ("p2_fusion", "p2_ens"):  # p2_ens: exp/r2-p3, post_weights = list (default off)
             from nrc.methods import p2_fusion
             keys = ("weights", "post_weights", "mpsenet_weights", "zip_weights")
             defaults = {k: v.default for k, v in inspect.signature(p2_fusion.enhance).parameters.items()}
